@@ -494,6 +494,31 @@ export default function App() {
     .btn:disabled { opacity:0.4; cursor:not-allowed; }
     .pulse { animation:pulse 1.8s infinite; }
     @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+    .fg-nav-logo { display:none; }
+
+    /* ── Laptop & desktop layout (phones keep the layout above) ── */
+    @media (min-width: 1024px) {
+      .fg-shell { max-width:none !important; margin:0 0 0 248px !important; }
+      .fg-header, .fg-guest { padding-left:48px !important; padding-right:48px !important; }
+      .fg-brand { visibility:hidden; }
+      .fg-content { max-height:none !important; overflow:visible !important; max-width:1080px; margin:0 auto; padding:36px 48px 64px !important; }
+      .fg-home-tiles { grid-template-columns:repeat(4, 1fr) !important; }
+      .fg-nav { top:0 !important; bottom:0 !important; left:0 !important; transform:none !important; width:248px !important; max-width:none !important;
+        flex-direction:column !important; justify-content:flex-start !important; gap:4px; padding:22px 16px !important;
+        border-top:none !important; border-right:1px solid ${T.navyBorder}; }
+      .fg-nav-logo { display:block; padding:0 12px 26px; }
+      .fg-nav .nav-item { flex-direction:row; gap:14px; padding:11px 12px; border-radius:12px; width:100%; text-align:left; transition:background 0.15s; }
+      .fg-nav .nav-item:hover { background:${T.navyLight}; }
+      .fg-nav .nav-item.active { background:${accentDim}; }
+      .fg-nav-icon { font-size:18px !important; }
+      .fg-nav-label { font-size:14px !important; letter-spacing:0 !important; }
+      .slide > .btn, .fg-content .btn { max-width:420px; }
+      .fg-college-results { display:grid; grid-template-columns:1fr 1fr; }
+      .fg-college-results > button { border-bottom:1px solid ${T.navyBorder} !important; }
+      .fg-college-results > button:nth-child(odd) { border-right:1px solid ${T.navyBorder} !important; }
+      .fg-college-stats { grid-template-columns:repeat(4, 1fr) !important; }
+      .fg-college-cols { display:grid; grid-template-columns:1fr 1fr; gap:28px; align-items:start; }
+    }
   `;
 
   // ── MODE SELECTOR ──────────────────────────────────────────
@@ -549,15 +574,15 @@ export default function App() {
   ];
 
   return (
-    <div style={{ minHeight:"100vh", background:T.navy, color:T.cream, fontFamily:"'DM Sans',sans-serif", maxWidth:430, margin:"0 auto", position:"relative" }}>
+    <div className="fg-shell" style={{ minHeight:"100vh", background:T.navy, color:T.cream, fontFamily:"'DM Sans',sans-serif", maxWidth:430, margin:"0 auto", position:"relative" }}>
       <style>{CSS}</style>
 
       {/* Auth modal overlay */}
       {showAuth && <AuthModal {...{authMode,setAuthMode,authEmail,setAuthEmail,authPassword,setAuthPassword,authName,setAuthName,authError,authLoading,handleAuth,handleForgotPassword,onContinueAsGuest:!isHardGate?handleContinueAsGuest:null,accent,isHardGate}} />}
 
       {/* Header */}
-      <div style={{ padding:"16px 20px 14px", display:"flex", justifyContent:"space-between", alignItems:"center", borderBottom:`1px solid ${T.navyBorder}` }}>
-        <div>
+      <div className="fg-header" style={{ padding:"16px 20px 14px", display:"flex", justifyContent:"space-between", alignItems:"center", borderBottom:`1px solid ${T.navyBorder}` }}>
+        <div className="fg-brand">
           <div style={{ fontFamily:"'Playfair Display',serif", fontSize:22, color:T.cream }}>FirstGen</div>
           <div style={{ fontSize:10, color:T.creamDim, letterSpacing:"0.12em", textTransform:"uppercase", marginTop:1 }}>{mode==="parent" ? "Parent Guide" : "Student Guide"}</div>
         </div>
@@ -579,7 +604,7 @@ export default function App() {
 
       {/* Guest banner */}
       {!user && (
-        <div style={{ background:`${T.coral}12`, borderBottom:`1px solid ${T.coral}25`, padding:"10px 20px", display:"flex", justifyContent:"space-between", alignItems:"center" }}>
+        <div className="fg-guest" style={{ background:`${T.coral}12`, borderBottom:`1px solid ${T.coral}25`, padding:"10px 20px", display:"flex", justifyContent:"space-between", alignItems:"center" }}>
           <div style={{ fontSize:12, color:T.creamDim }}>👀 Exploring as guest ({FREE_CLICKS - clicks} free clicks left)</div>
           <button onClick={() => { setAuthMode("signup"); setIsHardGate(false); setShowAuth(true); }} style={{ background:"none", border:"none", color:T.coral, fontSize:12, fontWeight:600, cursor:"pointer", fontFamily:"'DM Sans',sans-serif" }}>
             Sign up free →
@@ -588,7 +613,7 @@ export default function App() {
       )}
 
       {/* Scrollable Content */}
-      <div style={{ padding:"20px 20px 120px", overflowY:"auto", maxHeight:"calc(100vh - 130px)" }}>
+      <div className="fg-content" style={{ padding:"20px 20px 120px", overflowY:"auto", maxHeight:"calc(100vh - 130px)" }}>
 
         {/* ── HOME ── */}
         {screen==="home" && (
@@ -611,7 +636,7 @@ export default function App() {
                 <div style={{ color:accent, fontSize:18 }}>›</div>
               </button>
             )}
-            <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:12, marginBottom:24 }}>
+            <div className="fg-home-tiles" style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:12, marginBottom:24 }}>
               {[
                 { icon:"📖", label:"Survival Guide", s:"guide", color:accent },
                 { icon:"🏫", label:"College Search", s:"colleges", color:T.gold },
@@ -775,14 +800,18 @@ export default function App() {
       </div>
 
       {/* Bottom Nav */}
-      <div style={{ position:"fixed", bottom:0, left:"50%", transform:"translateX(-50%)", width:"100%", maxWidth:430, background:T.navy, borderTop:`1px solid ${T.navyBorder}`, display:"flex", justifyContent:"space-around", padding:"10px 0 18px" }}>
+      <nav className="fg-nav" aria-label="Main" style={{ position:"fixed", bottom:0, left:"50%", transform:"translateX(-50%)", width:"100%", maxWidth:430, background:T.navy, borderTop:`1px solid ${T.navyBorder}`, display:"flex", justifyContent:"space-around", padding:"10px 0 18px" }}>
+        <div className="fg-nav-logo">
+          <div style={{ fontFamily:"'Playfair Display',serif", fontSize:26, color:T.cream }}>FirstGen</div>
+          <div style={{ fontSize:10, color:T.creamDim, letterSpacing:"0.12em", textTransform:"uppercase", marginTop:2 }}>{mode==="parent" ? "Parent Guide" : "Student Guide"}</div>
+        </div>
         {navItems.map(n => (
-          <button key={n.s} className="nav-item" onClick={gate(() => { setScreen(n.s); setSelectedTopic(null); })}>
-            <span style={{ fontSize:20 }}>{n.icon}</span>
-            <span style={{ fontSize:8, color:screen===n.s?accent:T.creamFaint, fontWeight:screen===n.s?600:400, letterSpacing:"0.04em" }}>{n.label}</span>
+          <button key={n.s} className={`nav-item${screen===n.s ? " active" : ""}`} aria-current={screen===n.s ? "page" : undefined} onClick={gate(() => { setScreen(n.s); setSelectedTopic(null); })}>
+            <span className="fg-nav-icon" style={{ fontSize:20 }}>{n.icon}</span>
+            <span className="fg-nav-label" style={{ fontSize:8, color:screen===n.s?accent:T.creamFaint, fontWeight:screen===n.s?600:400, letterSpacing:"0.04em" }}>{n.label}</span>
           </button>
         ))}
-      </div>
+      </nav>
     </div>
   );
 }

@@ -165,7 +165,7 @@ export default function Colleges({ curated = [], accent = C.coral, gate = (fn) =
               : `${results.length.toLocaleString("en-US")} school${results.length === 1 ? "" : "s"}`}
           </div>
           {showing.length > 0 && (
-            <div style={{ background: C.navyMid, border: `1px solid ${C.navyBorder}`, borderRadius: 14, overflow: "hidden", marginBottom: 12 }}>
+            <div className="fg-college-results" style={{ background: C.navyMid, border: `1px solid ${C.navyBorder}`, borderRadius: 14, overflow: "hidden", marginBottom: 12 }}>
               {showing.map((c, i) => (
                 <button key={c.id} onClick={gate(() => open(c))}
                   style={{ background: "none", border: "none", width: "100%", padding: "13px 16px", textAlign: "left", cursor: "pointer", borderBottom: i < showing.length - 1 ? `1px solid ${C.navyBorder}` : "none", display: "flex", gap: 12, alignItems: "center", fontFamily: "'DM Sans',sans-serif" }}>
@@ -282,8 +282,10 @@ function CollegeDetail({ college: c, curated: curatedIn, admission, accent, rele
         </>
       )}
 
-      {c && <HowToGetIn c={c} admission={researched} />}
+      <div className="fg-college-cols">
+      {c && <div><HowToGetIn c={c} admission={researched} /></div>}
 
+      <div>
       <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: C.creamDim, marginBottom: 10 }}>
         {researched ? `Deadlines${researched.term ? ` for ${researched.term}` : ""}` : curated ? "Key deadlines" : "Dates to know"}
       </div>
@@ -311,6 +313,8 @@ function CollegeDetail({ college: c, curated: curatedIn, admission, accent, rele
             </InfoRow>
           </>
         )}
+      </div>
+      </div>
       </div>
       <div style={{ marginTop: 16, background: C.navyLight, borderRadius: 14, padding: 16, fontSize: 13, color: C.creamDim, lineHeight: 1.6 }}>
         ⚠️ Deadlines and costs change every year. Always confirm on the college's official website.
