@@ -13,13 +13,16 @@ A web app for first-generation college students. It covers scholarships, guides 
 - Backend: Supabase (auth, Postgres, and Edge Functions when needed). There is no `@supabase/supabase-js` dependency: the app calls the Supabase REST endpoints (`/auth/v1/...`, `/rest/v1/...`) directly with `fetch`, using the anon key and URL defined at the top of `src/App.js`.
 - Existing tables used by the client: `saved_scholarships`, `quiz_answers`.
 - Deploy: Vercel
+- Phone app: an installable web app (PWA), not a store app. `public/manifest.json` and the icons make it installable, `public/service-worker.js` caches only this site's own files (never Supabase or API calls) so it opens offline, and `src/InstallPrompt.js` shows the "add to home screen" card. If you change caching, bump `CACHE` in the service worker.
 
 ### Layout
 
 ```
 public/index.html   # HTML shell
-src/index.js        # React entry, renders <App />
+public/manifest.json, public/service-worker.js, public/*.png  # installable app
+src/index.js        # React entry: renders <App /> and <InstallPrompt />, registers the service worker
 src/App.js          # the whole app: data, components, auth, screens
+src/InstallPrompt.js  # "Get the FirstGen app" card (Android install button, iPhone how-to)
 ```
 
 ## Commands
