@@ -1,8 +1,8 @@
 import { useState, useEffect } from "react";
+import { SUPABASE_URL, SUPABASE_KEY } from "./supabase";
+import Tracker from "./Tracker";
 
-// ── Supabase Config ──────────────────────────────────────────
-const SUPABASE_URL = "https://egrgfbqwnxmqlejmpgdp.supabase.co";
-const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVncmdmYnF3bnhtcWxlam1wZ2RwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODEzODEzMDIsImV4cCI6MjA5Njk1NzMwMn0.YgzHpXqpWoAK8mWJBebh-Mh5EAJrWdHS8ENVIZuLIw8";
+// ── Supabase Config: see src/supabase.js ──────────────────
 
 const T = {
   navy:"#0B0E1A", navyMid:"#131729", navyLight:"#1C2138", navyBorder:"#252A42",
@@ -561,6 +561,7 @@ export default function App() {
     { icon:"📖", label:"Guide", s:"guide" },
     { icon:"🏫", label:"Colleges", s:"colleges" },
     { icon:"🎓", label:"Scholarships", s:"scholarships" },
+    ...(mode==="parent" ? [] : [{ icon:"📚", label:"Classes", s:"classes" }]),
     { icon:"🗂️", label:"Decode", s:"decode" },
     { icon:"🙋", label:"Ask", s:"ask" },
   ];
@@ -618,6 +619,16 @@ export default function App() {
                 {mode==="parent" ? "A guide for parents navigating college alongside their first-gen student." : "What college-educated families already know — now yours too."}
               </div>
             </div>
+            {mode!=="parent" && (
+              <button onClick={gate(() => setScreen("classes"))} style={{ display:"flex", alignItems:"center", gap:14, width:"100%", background:T.navyMid, border:`1px solid ${accent}55`, borderRadius:18, padding:"16px 18px", cursor:"pointer", textAlign:"left", marginBottom:12 }}>
+                <div style={{ fontSize:28 }}>📚</div>
+                <div style={{ flex:1 }}>
+                  <div style={{ color:T.cream, fontSize:14, fontWeight:600 }}>Classes & Homework</div>
+                  <div style={{ color:T.creamDim, fontSize:12, marginTop:2 }}>See what's due today and this week</div>
+                </div>
+                <div style={{ color:accent, fontSize:18 }}>›</div>
+              </button>
+            )}
             <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:12, marginBottom:24 }}>
               {[
                 { icon:"📖", label:"Survival Guide", s:"guide", color:accent },
@@ -645,6 +656,16 @@ export default function App() {
               <div style={{ color:T.creamDim, fontSize:13, marginTop:6, lineHeight:1.5 }}>{mode==="parent"?"college students today are the first in their family to attend.":"of first-gen students say nobody explained how college actually works."}</div>
             </div>
           </div>
+        )}
+
+        {/* ── CLASSES & HOMEWORK ── */}
+        {screen==="classes" && (
+          <Tracker
+            user={user}
+            accent={accent}
+            onRequireAuth={() => { setAuthMode("signup"); setIsHardGate(false); setShowAuth(true); }}
+            onLogin={() => { setAuthMode("login"); setIsHardGate(false); setShowAuth(true); }}
+          />
         )}
 
         {/* ── GUIDE ── */}
