@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { PlusLock } from "./Plus";
+import { buildICS, downloadICS, slug } from "./calendar";
 
 // College search over every degree-granting U.S. college (U.S. Department of
 // Education College Scorecard data, built by scripts/build-colleges.py).
@@ -298,7 +299,7 @@ function CollegeDetail({ college: c, curated: curatedIn, admission, accent, rele
         {researched ? `Deadlines${researched.term ? ` for ${researched.term}` : ""}` : curated ? "Key deadlines" : "Dates to know"}
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-        {researched ? <ResearchedDeadlines a={researched} /> : curated ? curated.deadlines.map((d, i) => (
+        {researched ? <ResearchedDeadlines a={researched} name={title} /> : curated ? curated.deadlines.map((d, i) => (
           <div key={i} style={{ background: C.navyMid, border: `1px solid ${C.navyBorder}`, borderRadius: 18, padding: 16, display: "flex", gap: 14, alignItems: "flex-start" }}>
             <div style={{ background: `${urgencyColor(d.urgency)}18`, color: urgencyColor(d.urgency), borderRadius: 10, padding: "8px 10px", fontSize: 11, fontWeight: 700, flexShrink: 0, textAlign: "center", lineHeight: 1.4, minWidth: 44 }}>
               {d.date.split(" ")[0]}<br />{d.date.split(" ")[1] || ""}
@@ -370,10 +371,23 @@ function HowToGetIn({ c, admission: a }) {
   );
 }
 
-function ResearchedDeadlines({ a }) {
+function ResearchedDeadlines({ a, name }) {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const rows = (a.deadlines || []).map((d) => ({ ...d, when: fmtDate(d.date) })).sort((x, y) => x.when - y.when);
+  const upcoming = rows.filter((d) => d.when >= today);
+  const exportCalendar = () => {
+    const events = upcoming.map((d) => ({
+      uid: `college-${slug(name)}-${d.date}-${slug(d.label)}`,
+      title: `${name}: ${d.label}`,
+      start: d.when,
+      allDay: true,
+      description: `${d.note ? d.note + "\n" : ""}Double-check on the school's site: ${a.source}`,
+      url: a.source,
+      alarms: ["-P7D", "-PT15H"], // a week before, and 9 a.m. the day before
+    }));
+    downloadICS(`${slug(name)}-deadlines.ics`, buildICS(events, `${name} deadlines`));
+  };
   return (
     <>
       {a.rolling && (
@@ -400,6 +414,12 @@ function ResearchedDeadlines({ a }) {
         );
       })}
       {a.notes && <InfoRow icon="💡" title="Good to know">{a.notes}</InfoRow>}
+      {upcoming.length > 0 && (
+        <button onClick={exportCalendar}
+          style={{ width: "100%", background: C.navyLight, border: `1px solid ${C.navyBorder}`, borderRadius: 12, color: C.cream, fontSize: 13.5, fontWeight: 600, padding: 12, cursor: "pointer", fontFamily: "'DM Sans',sans-serif" }}>
+          📆 Add {upcoming.length === 1 ? "this date" : `these ${upcoming.length} dates`} to my calendar
+        </button>
+      )}
     </>
   );
 }
