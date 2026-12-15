@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { SUPABASE_URL, SUPABASE_KEY } from "./supabase";
 import Tracker from "./Tracker";
+import Colleges from "./Colleges";
 
 // ── Supabase Config: see src/supabase.js ──────────────────
 
@@ -75,12 +76,12 @@ const parentGuide = [
 ];
 
 const COLLEGES = [
-  { name:"UCLA", full:"University of California, Los Angeles", deadlines:[{date:"Nov 30",title:"UC Application Opens",cat:"Applications",urgency:"high"},{date:"Jan 31",title:"UC Application Deadline",cat:"Applications",urgency:"high"},{date:"Mar 1",title:"FAFSA/Dream Act Priority Deadline",cat:"Financial Aid",urgency:"high"},{date:"Apr 1",title:"Admission Decisions Released",cat:"Admissions",urgency:"medium"},{date:"May 1",title:"Enrollment Commitment Deadline",cat:"Admissions",urgency:"high"}]},
-  { name:"NYU", full:"New York University", deadlines:[{date:"Nov 1",title:"Early Decision I Deadline",cat:"Applications",urgency:"high"},{date:"Jan 1",title:"Regular Decision Deadline",cat:"Applications",urgency:"high"},{date:"Feb 15",title:"FAFSA Priority Deadline",cat:"Financial Aid",urgency:"high"},{date:"Apr 1",title:"Admission Decisions",cat:"Admissions",urgency:"medium"},{date:"May 1",title:"Enrollment Deadline",cat:"Admissions",urgency:"high"}]},
-  { name:"UT Austin", full:"University of Texas at Austin", deadlines:[{date:"Dec 1",title:"Priority Application Deadline",cat:"Applications",urgency:"high"},{date:"Jan 15",title:"FAFSA Priority Deadline",cat:"Financial Aid",urgency:"high"},{date:"Feb 1",title:"Regular Application Deadline",cat:"Applications",urgency:"medium"},{date:"Mar 15",title:"Admission Decisions",cat:"Admissions",urgency:"medium"},{date:"May 1",title:"Enrollment Commitment",cat:"Admissions",urgency:"high"}]},
-  { name:"Florida State", full:"Florida State University", deadlines:[{date:"Nov 1",title:"Early Action Deadline",cat:"Applications",urgency:"high"},{date:"Jan 15",title:"FAFSA Priority Deadline",cat:"Financial Aid",urgency:"high"},{date:"Feb 1",title:"Regular Decision Deadline",cat:"Applications",urgency:"medium"},{date:"Mar 1",title:"Scholarship Application Deadline",cat:"Scholarships",urgency:"high"},{date:"May 1",title:"Enrollment Commitment",cat:"Admissions",urgency:"high"}]},
-  { name:"Howard University", full:"Howard University", deadlines:[{date:"Nov 1",title:"Early Action Deadline",cat:"Applications",urgency:"high"},{date:"Feb 1",title:"Regular Decision Deadline",cat:"Applications",urgency:"medium"},{date:"Feb 15",title:"FAFSA Priority Deadline",cat:"Financial Aid",urgency:"high"},{date:"Mar 1",title:"Scholarship Deadline",cat:"Scholarships",urgency:"high"},{date:"May 1",title:"Enrollment Commitment",cat:"Admissions",urgency:"high"}]},
-  { name:"Michigan", full:"University of Michigan", deadlines:[{date:"Nov 1",title:"Early Action Deadline",cat:"Applications",urgency:"high"},{date:"Feb 1",title:"Regular Decision Deadline",cat:"Applications",urgency:"medium"},{date:"Apr 1",title:"FAFSA Deadline",cat:"Financial Aid",urgency:"high"},{date:"Apr 15",title:"Admission Decisions",cat:"Admissions",urgency:"medium"},{date:"May 1",title:"Enrollment Commitment",cat:"Admissions",urgency:"high"}]},
+  { id:110662, name:"UCLA", full:"University of California, Los Angeles", deadlines:[{date:"Nov 30",title:"UC Application Opens",cat:"Applications",urgency:"high"},{date:"Jan 31",title:"UC Application Deadline",cat:"Applications",urgency:"high"},{date:"Mar 1",title:"FAFSA/Dream Act Priority Deadline",cat:"Financial Aid",urgency:"high"},{date:"Apr 1",title:"Admission Decisions Released",cat:"Admissions",urgency:"medium"},{date:"May 1",title:"Enrollment Commitment Deadline",cat:"Admissions",urgency:"high"}]},
+  { id:193900, name:"NYU", full:"New York University", deadlines:[{date:"Nov 1",title:"Early Decision I Deadline",cat:"Applications",urgency:"high"},{date:"Jan 1",title:"Regular Decision Deadline",cat:"Applications",urgency:"high"},{date:"Feb 15",title:"FAFSA Priority Deadline",cat:"Financial Aid",urgency:"high"},{date:"Apr 1",title:"Admission Decisions",cat:"Admissions",urgency:"medium"},{date:"May 1",title:"Enrollment Deadline",cat:"Admissions",urgency:"high"}]},
+  { id:228778, name:"UT Austin", full:"University of Texas at Austin", deadlines:[{date:"Dec 1",title:"Priority Application Deadline",cat:"Applications",urgency:"high"},{date:"Jan 15",title:"FAFSA Priority Deadline",cat:"Financial Aid",urgency:"high"},{date:"Feb 1",title:"Regular Application Deadline",cat:"Applications",urgency:"medium"},{date:"Mar 15",title:"Admission Decisions",cat:"Admissions",urgency:"medium"},{date:"May 1",title:"Enrollment Commitment",cat:"Admissions",urgency:"high"}]},
+  { id:134097, name:"Florida State", full:"Florida State University", deadlines:[{date:"Nov 1",title:"Early Action Deadline",cat:"Applications",urgency:"high"},{date:"Jan 15",title:"FAFSA Priority Deadline",cat:"Financial Aid",urgency:"high"},{date:"Feb 1",title:"Regular Decision Deadline",cat:"Applications",urgency:"medium"},{date:"Mar 1",title:"Scholarship Application Deadline",cat:"Scholarships",urgency:"high"},{date:"May 1",title:"Enrollment Commitment",cat:"Admissions",urgency:"high"}]},
+  { id:131520, name:"Howard University", full:"Howard University", deadlines:[{date:"Nov 1",title:"Early Action Deadline",cat:"Applications",urgency:"high"},{date:"Feb 1",title:"Regular Decision Deadline",cat:"Applications",urgency:"medium"},{date:"Feb 15",title:"FAFSA Priority Deadline",cat:"Financial Aid",urgency:"high"},{date:"Mar 1",title:"Scholarship Deadline",cat:"Scholarships",urgency:"high"},{date:"May 1",title:"Enrollment Commitment",cat:"Admissions",urgency:"high"}]},
+  { id:170976, name:"Michigan", full:"University of Michigan", deadlines:[{date:"Nov 1",title:"Early Action Deadline",cat:"Applications",urgency:"high"},{date:"Feb 1",title:"Regular Decision Deadline",cat:"Applications",urgency:"medium"},{date:"Apr 1",title:"FAFSA Deadline",cat:"Financial Aid",urgency:"high"},{date:"Apr 15",title:"Admission Decisions",cat:"Admissions",urgency:"medium"},{date:"May 1",title:"Enrollment Commitment",cat:"Admissions",urgency:"high"}]},
   { name:"Community College", full:"Your Community College", deadlines:[{date:"Oct 1",title:"FAFSA Opens — File Now",cat:"Financial Aid",urgency:"high"},{date:"Nov 15",title:"Spring Enrollment Opens",cat:"Enrollment",urgency:"medium"},{date:"Jan 15",title:"FAFSA Priority Deadline (most states)",cat:"Financial Aid",urgency:"high"},{date:"Mar 1",title:"Summer/Fall Enrollment Opens",cat:"Enrollment",urgency:"medium"},{date:"Apr 15",title:"Financial Aid Award Letters Arrive",cat:"Financial Aid",urgency:"medium"}]},
 ];
 
@@ -378,10 +379,6 @@ export default function App() {
   const [mode, setMode] = useState(null);
   const [screen, setScreen] = useState("home");
   const [selectedTopic, setSelectedTopic] = useState(null);
-  const [collegeQuery, setCollegeQuery] = useState("");
-  const [collegeResults, setCollegeResults] = useState([]);
-  const [selectedCollege, setSelectedCollege] = useState(null);
-  const [searchLoading, setSearchLoading] = useState(false);
   const [decodeText, setDecodeText] = useState("");
   const [decodeResult, setDecodeResult] = useState("");
   const [decoding, setDecoding] = useState(false);
@@ -449,21 +446,6 @@ export default function App() {
   const accentDim = mode==="parent" ? T.sageDim : T.coralDim;
   const guide = mode==="parent" ? parentGuide : studentGuide;
 
-  const handleCollegeSearch = async (q) => {
-    setCollegeQuery(q);
-    if (!q.trim()) { setCollegeResults([]); return; }
-    setSearchLoading(true);
-    await new Promise(r => setTimeout(r, 300));
-    const filtered = COLLEGES.filter(c => c.name.toLowerCase().includes(q.toLowerCase()) || c.full.toLowerCase().includes(q.toLowerCase()));
-    if (filtered.length > 0) { setCollegeResults(filtered); setSearchLoading(false); return; }
-    try {
-      const res = await fetch("https://api.anthropic.com/v1/messages", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({ model:"claude-sonnet-4-20250514", max_tokens:800, messages:[{ role:"user", content:`Return ONLY a JSON object (no markdown) for "${q}" college: {"name":"Short Name","full":"Full Official Name","deadlines":[{"date":"Mon D","title":"Deadline Name","cat":"Category","urgency":"high|medium|low"}]} — 5 real key deadlines.` }] }) });
-      const data = await res.json();
-      const parsed = JSON.parse(data.content?.[0]?.text?.replace(/```json|```/g,"").trim() || "{}");
-      setCollegeResults(parsed.name ? [parsed] : []);
-    } catch { setCollegeResults([]); }
-    setSearchLoading(false);
-  };
 
   const handleDecode = async () => {
     if (!decodeText.trim()) return;
@@ -589,7 +571,7 @@ export default function App() {
               Sign Up
             </button>
           )}
-          <button onClick={() => { setMode(null); setScreen("home"); setSelectedTopic(null); setSelectedCollege(null); setSchStep(0); setSchAnswers({}); }} style={{ background:T.navyLight, border:`1px solid ${T.navyBorder}`, borderRadius:10, color:T.creamDim, fontSize:11, fontWeight:600, padding:"6px 12px", cursor:"pointer", fontFamily:"'DM Sans',sans-serif" }}>
+          <button onClick={() => { setMode(null); setScreen("home"); setSelectedTopic(null); setSchStep(0); setSchAnswers({}); }} style={{ background:T.navyLight, border:`1px solid ${T.navyBorder}`, borderRadius:10, color:T.creamDim, fontSize:11, fontWeight:600, padding:"6px 12px", cursor:"pointer", fontFamily:"'DM Sans',sans-serif" }}>
             Switch
           </button>
         </div>
@@ -713,60 +695,7 @@ export default function App() {
         )}
 
         {/* ── COLLEGES ── */}
-        {screen==="colleges" && !selectedCollege && (
-          <div className="slide">
-            <div style={{ fontFamily:"'Playfair Display',serif", fontSize:26, marginBottom:4 }}>College Deadlines</div>
-            <div style={{ color:T.creamDim, fontSize:13, marginBottom:20 }}>Search your school and never miss a date</div>
-            <div style={{ position:"relative", marginBottom:8 }}>
-              <input placeholder="Search a college or university..." value={collegeQuery} onChange={e => handleCollegeSearch(e.target.value)} style={{ paddingLeft:44 }} />
-              <div style={{ position:"absolute", left:14, top:"50%", transform:"translateY(-50%)", fontSize:18, pointerEvents:"none" }}>🔍</div>
-            </div>
-            {searchLoading && <div style={{ textAlign:"center", padding:20, color:T.creamDim }} className="pulse">Looking up deadlines...</div>}
-            {collegeResults.length>0 && (
-              <div style={{ background:T.navyMid, border:`1px solid ${T.navyBorder}`, borderRadius:14, overflow:"hidden", marginBottom:16 }}>
-                {collegeResults.map((c,i) => (
-                  <button key={i} onClick={gate(() => { setSelectedCollege(c); setCollegeQuery(""); setCollegeResults([]); })} style={{ background:"none", border:"none", width:"100%", padding:"14px 18px", textAlign:"left", cursor:"pointer", borderBottom:i<collegeResults.length-1?`1px solid ${T.navyBorder}`:"none", display:"flex", gap:12, alignItems:"center" }}>
-                    <div style={{ fontSize:22 }}>🏫</div>
-                    <div><div style={{ color:T.cream, fontSize:14, fontWeight:600 }}>{c.name}</div><div style={{ color:T.creamDim, fontSize:12 }}>{c.full}</div></div>
-                    <div style={{ marginLeft:"auto", color:T.creamFaint }}>›</div>
-                  </button>
-                ))}
-              </div>
-            )}
-            <div style={{ color:T.creamDim, fontSize:11, letterSpacing:"0.12em", textTransform:"uppercase", marginBottom:12, marginTop:8 }}>Quick picks</div>
-            <div style={{ display:"flex", flexWrap:"wrap", gap:8 }}>
-              {COLLEGES.map((c,i) => (
-                <button key={i} onClick={gate(() => setSelectedCollege(c))} style={{ background:T.navyMid, border:`1px solid ${T.navyBorder}`, borderRadius:10, color:T.creamDim, fontSize:13, padding:"8px 14px", cursor:"pointer", transition:"all 0.15s" }}
-                  onMouseEnter={e => { e.currentTarget.style.borderColor=`${accent}60`; e.currentTarget.style.color=T.cream; }}
-                  onMouseLeave={e => { e.currentTarget.style.borderColor=T.navyBorder; e.currentTarget.style.color=T.creamDim; }}
-                >{c.name}</button>
-              ))}
-            </div>
-          </div>
-        )}
-        {screen==="colleges" && selectedCollege && (
-          <div className="slide">
-            <button onClick={() => setSelectedCollege(null)} style={{ background:"none", border:"none", color:accent, cursor:"pointer", fontSize:14, marginBottom:18, padding:0 }}>← Back</button>
-            <div style={{ fontFamily:"'Playfair Display',serif", fontSize:24, marginBottom:4 }}>{selectedCollege.name}</div>
-            <div style={{ color:T.creamDim, fontSize:13, marginBottom:22 }}>{selectedCollege.full}</div>
-            <div style={{ display:"flex", flexDirection:"column", gap:10 }}>
-              {selectedCollege.deadlines.map((d,i) => (
-                <div key={i} style={{ background:T.navyMid, border:`1px solid ${T.navyBorder}`, borderRadius:18, padding:16, display:"flex", gap:14, alignItems:"flex-start" }}>
-                  <div style={{ background:`${UC(d.urgency)}18`, color:UC(d.urgency), borderRadius:10, padding:"8px 10px", fontSize:11, fontWeight:700, flexShrink:0, textAlign:"center", lineHeight:1.4, minWidth:44 }}>
-                    {d.date.split(" ")[0]}<br />{d.date.split(" ")[1]||""}
-                  </div>
-                  <div>
-                    <div style={{ fontSize:14, fontWeight:600, marginBottom:6, color:T.cream }}>{d.title}</div>
-                    <span style={{ fontSize:11, fontWeight:600, letterSpacing:"0.08em", textTransform:"uppercase", padding:"4px 10px", borderRadius:20, background:`${UC(d.urgency)}15`, color:UC(d.urgency) }}>{d.cat}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-            <div style={{ marginTop:16, background:T.navyLight, borderRadius:14, padding:16, fontSize:13, color:T.creamDim, lineHeight:1.6 }}>
-              ⚠️ Deadlines vary year to year. Always confirm on your college's official website.
-            </div>
-          </div>
-        )}
+        {screen==="colleges" && <Colleges curated={COLLEGES} accent={accent} gate={gate} />}
 
         {/* ── SCHOLARSHIPS ── */}
         {screen==="scholarships" && schStep===0 && (
@@ -848,7 +777,7 @@ export default function App() {
       {/* Bottom Nav */}
       <div style={{ position:"fixed", bottom:0, left:"50%", transform:"translateX(-50%)", width:"100%", maxWidth:430, background:T.navy, borderTop:`1px solid ${T.navyBorder}`, display:"flex", justifyContent:"space-around", padding:"10px 0 18px" }}>
         {navItems.map(n => (
-          <button key={n.s} className="nav-item" onClick={gate(() => { setScreen(n.s); setSelectedTopic(null); setSelectedCollege(null); })}>
+          <button key={n.s} className="nav-item" onClick={gate(() => { setScreen(n.s); setSelectedTopic(null); })}>
             <span style={{ fontSize:20 }}>{n.icon}</span>
             <span style={{ fontSize:8, color:screen===n.s?accent:T.creamFaint, fontWeight:screen===n.s?600:400, letterSpacing:"0.04em" }}>{n.label}</span>
           </button>
