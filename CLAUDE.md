@@ -10,8 +10,9 @@ A web app for first-generation college students. It covers scholarships, guides 
 
 - Frontend: React 18 on Create React App (`react-scripts` 5), plain JavaScript, no router. Navigation is a `screen` state value in `src/App.js`.
 - Styling: inline styles plus a CSS string inside `App.js` (Google Fonts: DM Sans, Playfair Display). No CSS framework.
-- Backend: Supabase (auth, Postgres, and Edge Functions when needed). There is no `@supabase/supabase-js` dependency: the app calls the Supabase REST endpoints (`/auth/v1/...`, `/rest/v1/...`) directly with `fetch`, using the anon key and URL defined at the top of `src/App.js`.
-- Existing tables used by the client: `saved_scholarships`, `quiz_answers`.
+- Backend: Supabase (auth, Postgres, and Edge Functions when needed). There is no `@supabase/supabase-js` dependency: the app calls the Supabase REST endpoints (`/auth/v1/...`, `/rest/v1/...`) directly with `fetch`, using the anon key and URL in `src/supabase.js`. New code should use the `db()` helper there; it throws `AuthExpiredError` on a 401.
+- Tables used by the client: `saved_scholarships`, `quiz_answers`, `classes`, `assignments`.
+- Migrations live in `supabase/migrations/`. Run each new one in the Supabase SQL Editor (or `supabase db push`) before merging code that needs it.
 - Deploy: Vercel
 - Phone app: an installable web app (PWA), not a store app. `public/manifest.json` and the icons make it installable, `public/service-worker.js` caches only this site's own files (never Supabase or API calls) so it opens offline, and `src/InstallPrompt.js` shows the "add to home screen" card. If you change caching, bump `CACHE` in the service worker.
 
@@ -21,7 +22,10 @@ A web app for first-generation college students. It covers scholarships, guides 
 public/index.html   # HTML shell
 public/manifest.json, public/service-worker.js, public/*.png  # installable app
 src/index.js        # React entry: renders <App /> and <InstallPrompt />, registers the service worker
-src/App.js          # the whole app: data, components, auth, screens
+src/App.js          # most of the app: data, components, auth, screens
+src/supabase.js     # Supabase URL, anon key and the db() REST helper
+src/Tracker.js      # Classes & homework tracker (student mode, "classes" screen)
+supabase/migrations/  # SQL for the database schema and RLS policies
 src/InstallPrompt.js  # "Get the FirstGen app" card (Android install button, iPhone how-to)
 ```
 
@@ -46,7 +50,7 @@ Before you change auth or bookmarks, read the existing code and confirm that bot
 
 ## Roadmap (build in this order)
 
-### 1. Now: manual class input and homework tracker
+### 1. Done: manual class input and homework tracker
 - A student adds their classes: name, code, professor, meeting days and times, color.
 - A student adds assignments to a class: title, due date and time, notes, status (todo, in progress, done).
 - A dashboard shows what's due today, this week, and what's overdue.
