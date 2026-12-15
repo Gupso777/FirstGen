@@ -1,0 +1,69 @@
+# FirstGen
+
+A web app for first-generation college students. It covers scholarships, guides and tips (for example, ".edu email = free money"), and, as the next priority, class and homework tracking.
+
+- Live: https://first-gen-sigma.vercel.app
+- Repo: Gupso777/FirstGen
+- Hosting: Vercel (project `first-gen`), which auto-deploys from `main`
+
+## Stack
+
+- Frontend: React 18 on Create React App (`react-scripts` 5), plain JavaScript, no router. Navigation is a `screen` state value in `src/App.js`.
+- Styling: inline styles plus a CSS string inside `App.js` (Google Fonts: DM Sans, Playfair Display). No CSS framework.
+- Backend: Supabase (auth, Postgres, and Edge Functions when needed). There is no `@supabase/supabase-js` dependency: the app calls the Supabase REST endpoints (`/auth/v1/...`, `/rest/v1/...`) directly with `fetch`, using the anon key and URL defined at the top of `src/App.js`.
+- Existing tables used by the client: `saved_scholarships`, `quiz_answers`.
+- Deploy: Vercel
+
+### Layout
+
+```
+public/index.html   # HTML shell
+src/index.js        # React entry, renders <App />
+src/App.js          # the whole app: data, components, auth, screens
+```
+
+## Commands
+
+```bash
+npm install
+npm start        # local dev server (http://localhost:3000)
+npm run build    # production build; must pass before any push
+npm test         # Jest via react-scripts (no tests written yet)
+```
+
+There is no separate lint script. ESLint (`react-app` config) runs inside `npm start` and `npm run build`.
+
+## What already works (don't break it)
+
+- Supabase auth (sign up, log in, session persistence)
+- Scholarship bookmarks, saved per user, which work end to end
+- The Guide section, including the ".edu Email = Free Money" tips
+
+Before you change auth or bookmarks, read the existing code and confirm that both still work afterward.
+
+## Roadmap (build in this order)
+
+### 1. Now: manual class input and homework tracker
+- A student adds their classes: name, code, professor, meeting days and times, color.
+- A student adds assignments to a class: title, due date and time, notes, status (todo, in progress, done).
+- A dashboard shows what's due today, this week, and what's overdue.
+- All data lives in Supabase tables, scoped to the logged-in user.
+
+### 2. Next: Canvas integration
+- The student pastes a Canvas personal access token they generated themselves. This needs no IT or school approval.
+- Canvas API calls must go through a Supabase Edge Function, never directly from the browser. That avoids CORS problems and keeps the token off the client.
+- Store tokens encrypted. Never log them, never return them to the frontend, and let users disconnect and delete them.
+- Import courses and assignments into the same tables as step 1, with a `source` column (manual | canvas) and an `external_id` so re-syncs update rows instead of duplicating them.
+- Brightspace is lower priority because it's more locked down. Don't build for it yet.
+
+### 3. Later (not now)
+- Official LMS partnerships, push notifications, a native mobile app. Don't start on these unless asked.
+
+## Rules
+
+- Security: every new Supabase table gets Row Level Security policies limited to auth.uid(). No table ships without RLS.
+- Secrets: never commit .env files, Supabase service-role keys, or Canvas tokens. Only the Supabase anon key and URL belong on the client.
+- Database changes: write SQL migrations (or give the exact SQL to run in the Supabase dashboard). Don't change the schema silently.
+- Users are students on phones: design mobile-first, keep the UI simple, and use plain language with no jargon.
+- Small steps: one feature per branch or PR, and run npm run build before saying something is done.
+- When unsure: ask before you delete data, change auth, or restructure folders.
