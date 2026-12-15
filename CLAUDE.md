@@ -10,6 +10,7 @@ A web app for first-generation college students. It covers scholarships, guides 
 
 - Frontend: React 18 on Create React App (`react-scripts` 5), plain JavaScript, no router. Navigation is a `screen` state value in `src/App.js`.
 - Styling: inline styles plus a CSS string inside `App.js` (Google Fonts: DM Sans, Playfair Display). No CSS framework.
+- Layout: mobile-first. At 1024px and wider, a media query in the `App.js` CSS string turns the bottom tab bar into a left sidebar and widens the content (classes `fg-shell`, `fg-nav`, `fg-content`, ...). Inline styles win over CSS, so those rules use `!important`. `Tracker.js` uses the same breakpoint (`useWide`) to show both panels side by side. Check phone and laptop widths when you change layout.
 - Backend: Supabase (auth, Postgres, and Edge Functions when needed). There is no `@supabase/supabase-js` dependency: the app calls the Supabase REST endpoints (`/auth/v1/...`, `/rest/v1/...`) directly with `fetch`, using the anon key and URL in `src/supabase.js`. New code should use the `db()` helper there; it throws `AuthExpiredError` on a 401.
 - Tables used by the client: `saved_scholarships`, `quiz_answers`, `classes`, `assignments`.
 - Migrations live in `supabase/migrations/`. Run each new one in the Supabase SQL Editor (or `supabase db push`) before merging code that needs it.
