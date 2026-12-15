@@ -71,6 +71,19 @@ function formatMeeting(c) {
   return [days, times].filter(Boolean).join(", ");
 }
 
+// True on laptop/desktop widths (matches the layout breakpoint in App.js).
+const WIDE_QUERY = "(min-width: 1024px)";
+function useWide() {
+  const [wide, setWide] = useState(() => typeof window !== "undefined" && window.matchMedia(WIDE_QUERY).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(WIDE_QUERY);
+    const on = () => setWide(mq.matches);
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
+  return wide;
+}
+
 const byDue = (a, b) => (a.due_at && b.due_at ? new Date(a.due_at) - new Date(b.due_at) : a.due_at ? -1 : b.due_at ? 1 : 0);
 
 // ── Main component ───────────────────────────────────────────
@@ -84,6 +97,7 @@ export default function Tracker({ user, accent = C.coral, onRequireAuth, onLogin
   const [tab, setTab] = useState("due");
   const [sheet, setSheet] = useState(null); // { type: "class" | "assignment", item }
   const [showDone, setShowDone] = useState(false);
+  const wide = useWide();
   const now = new Date();
 
   const token = user?.token;
@@ -222,15 +236,15 @@ export default function Tracker({ user, accent = C.coral, onRequireAuth, onLogin
         </Banner>
       )}
 
-      {/* Tabs */}
-      <div role="tablist" style={{ display: "flex", background: C.navyLight, borderRadius: 12, padding: 4, marginBottom: 18 }}>
+      {/* Tabs (phones only; laptops show both panels side by side) */}
+      {!wide && <div role="tablist" style={{ display: "flex", background: C.navyLight, borderRadius: 12, padding: 4, marginBottom: 18 }}>
         {[["due", `What's due${openCount ? ` (${openCount})` : ""}`], ["classes", `My classes${classes.length ? ` (${classes.length})` : ""}`]].map(([k, label]) => (
           <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
             style={{ flex: 1, background: tab === k ? accent : "none", border: "none", borderRadius: 9, padding: "10px 6px", fontSize: 13.5, fontWeight: 600, color: tab === k ? "#fff" : C.creamDim, cursor: "pointer", fontFamily: "'DM Sans',sans-serif" }}>
             {label}
           </button>
         ))}
-      </div>
+      </div>}
 
       {loading && classes.length === 0 && assignments.length === 0 ? (
         <div className="pulse" style={{ color: C.creamDim, fontSize: 14, textAlign: "center", padding: 30 }}>Loading your classes…</div>
@@ -239,19 +253,35 @@ export default function Tracker({ user, accent = C.coral, onRequireAuth, onLogin
           <div style={{ color: C.creamDim, fontSize: 14, lineHeight: 1.6, marginBottom: 14 }}>{loadError}</div>
           <button className="btn" onClick={load}>Try again</button>
         </Card>
-      ) : tab === "due" ? (
-        <DueTab
-          {...{ classes, grouped, classById, now, accent, showDone, setShowDone, cycleStatus }}
-          onAdd={() => (classes.length ? setSheet({ type: "assignment", item: null }) : setSheet({ type: "class", item: null }))}
-          onEdit={(a) => setSheet({ type: "assignment", item: a })}
-        />
-      ) : (
-        <ClassesTab
-          {...{ classes, assignments, accent }}
-          onAdd={() => setSheet({ type: "class", item: null })}
-          onEdit={(c) => setSheet({ type: "class", item: c })}
-        />
-      )}
+      ) : (() => {
+        const due = (
+          <DueTab
+            {...{ classes, grouped, classById, now, accent, showDone, setShowDone, cycleStatus }}
+            onAdd={() => (classes.length ? setSheet({ type: "assignment", item: null }) : setSheet({ type: "class", item: null }))}
+            onEdit={(a) => setSheet({ type: "assignment", item: a })}
+          />
+        );
+        const cls = (
+          <ClassesTab
+            {...{ classes, assignments, accent }}
+            onAdd={() => setSheet({ type: "class", item: null })}
+            onEdit={(c) => setSheet({ type: "class", item: c })}
+          />
+        );
+        if (!wide) return tab === "due" ? due : cls;
+        return (
+          <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.5fr) minmax(0, 1fr)", gap: 32, alignItems: "start" }}>
+            <section aria-label="What's due">
+              <PanelTitle>What's due{openCount ? ` · ${openCount}` : ""}</PanelTitle>
+              {due}
+            </section>
+            <section aria-label="My classes">
+              <PanelTitle>My classes{classes.length ? ` · ${classes.length}` : ""}</PanelTitle>
+              {cls}
+            </section>
+          </div>
+        );
+      })()}
 
       {sheet?.type === "class" && (
         <ClassSheet
@@ -307,7 +337,7 @@ function DueTab({ classes, grouped, classById, now, accent, showDone, setShowDon
         ))}
       </div>
 
-      <button className="btn" onClick={onAdd} style={{ marginBottom: 20 }}>+ Add assignment</button>
+      <button className="btn" onClick={onAdd} style={{ maxWidth: "none", marginBottom: 20 }}>+ Add assignment</button>
 
       {openTotal === 0 && (
         <Card style={{ textAlign: "center", marginBottom: 16 }}>
@@ -343,7 +373,7 @@ function DueTab({ classes, grouped, classById, now, accent, showDone, setShowDon
 function ClassesTab({ classes, assignments, accent, onAdd, onEdit }) {
   return (
     <>
-      <button className="btn" onClick={onAdd} style={{ marginBottom: 18 }}>+ Add a class</button>
+      <button className="btn" onClick={onAdd} style={{ maxWidth: "none", marginBottom: 18 }}>+ Add a class</button>
       {classes.length === 0 && (
         <div style={{ color: C.creamDim, fontSize: 13.5, textAlign: "center", lineHeight: 1.6, padding: "8px 10px" }}>
           No classes yet. Add the classes you're taking this term.
@@ -572,6 +602,10 @@ function Title({ accent }) {
   );
 }
 
+function PanelTitle({ children }) {
+  return <div style={{ fontSize: 15, fontWeight: 600, color: C.cream, marginBottom: 14 }}>{children}</div>;
+}
+
 function Card({ children, style }) {
   return <div style={{ background: C.navyMid, border: `1px solid ${C.navyBorder}`, borderRadius: 18, padding: 20, ...style }}>{children}</div>;
 }
@@ -613,15 +647,16 @@ function DeleteButton({ children, ...rest }) {
 }
 
 function Sheet({ title, onClose, children }) {
+  const wide = useWide();
   useEffect(() => {
     const onKey = (e) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
   return (
-    <div onClick={onClose} style={{ position: "fixed", inset: 0, zIndex: 1000, display: "flex", alignItems: "flex-end", justifyContent: "center", background: "rgba(0,0,0,0.7)", backdropFilter: "blur(6px)" }}>
+    <div onClick={onClose} style={{ position: "fixed", inset: 0, zIndex: 1000, display: "flex", alignItems: wide ? "center" : "flex-end", justifyContent: "center", padding: wide ? 24 : 0, background: "rgba(0,0,0,0.7)", backdropFilter: "blur(6px)" }}>
       <div role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}
-        style={{ background: C.navyMid, borderRadius: "24px 24px 0 0", padding: "20px 20px calc(24px + env(safe-area-inset-bottom))", width: "100%", maxWidth: 430, maxHeight: "92vh", overflowY: "auto", border: `1px solid ${C.navyBorder}`, borderBottom: "none", color: C.cream, fontFamily: "'DM Sans',sans-serif" }}>
+        style={{ background: C.navyMid, borderRadius: wide ? 24 : "24px 24px 0 0", padding: wide ? "24px 28px 20px" : "20px 20px calc(24px + env(safe-area-inset-bottom))", width: "100%", maxWidth: wide ? 480 : 430, maxHeight: "92vh", overflowY: "auto", border: `1px solid ${C.navyBorder}`, borderBottom: wide ? undefined : "none", color: C.cream, fontFamily: "'DM Sans',sans-serif" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
           <div style={{ fontFamily: "'Playfair Display',serif", fontSize: 22 }}>{title}</div>
           <button onClick={onClose} aria-label="Close" style={{ background: C.navyLight, border: "none", borderRadius: "50%", width: 32, height: 32, color: C.creamDim, fontSize: 14, cursor: "pointer" }}>✕</button>

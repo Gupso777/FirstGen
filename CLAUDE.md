@@ -10,10 +10,12 @@ A web app for first-generation college students. It covers scholarships, guides 
 
 - Frontend: React 18 on Create React App (`react-scripts` 5), plain JavaScript, no router. Navigation is a `screen` state value in `src/App.js`.
 - Styling: inline styles plus a CSS string inside `App.js` (Google Fonts: DM Sans, Playfair Display). No CSS framework.
+- Layout: mobile-first. At 1024px and wider, a media query in the `App.js` CSS string turns the bottom tab bar into a left sidebar and widens the content (classes `fg-shell`, `fg-nav`, `fg-content`, ...). Inline styles win over CSS, so those rules use `!important`. `Tracker.js` uses the same breakpoint (`useWide`) to show both panels side by side. Check phone and laptop widths when you change layout.
 - Backend: Supabase (auth, Postgres, and Edge Functions when needed). There is no `@supabase/supabase-js` dependency: the app calls the Supabase REST endpoints (`/auth/v1/...`, `/rest/v1/...`) directly with `fetch`, using the anon key and URL in `src/supabase.js`. New code should use the `db()` helper there; it throws `AuthExpiredError` on a 401.
 - Tables used by the client: `saved_scholarships`, `quiz_answers`, `classes`, `assignments`.
 - Migrations live in `supabase/migrations/`. Run each new one in the Supabase SQL Editor (or `supabase db push`) before merging code that needs it.
 - Deploy: Vercel
+- College data: U.S. Department of Education College Scorecard (`Most-Recent-Cohorts-Institution` file from https://collegescorecard.ed.gov/data/), filtered to operating, degree-granting schools. Refresh yearly with `python3 scripts/build-colleges.py <csv> <YYYY-MM>`. The JSON loads lazily as its own chunk. Deadlines come from `src/data/admissions.json` (researched from each school's own admissions site; see `research/admissions/README.md`) or, failing that, the curated `COLLEGES` list in `App.js` (matched by Scorecard `id`). Never invent deadlines, and never use third-party sites as a source. Add research with `scripts/admissions/next.py`, `merge.py` and `validate.py`.
 - Phone app: an installable web app (PWA), not a store app. `public/manifest.json` and the icons make it installable, `public/service-worker.js` caches only this site's own files (never Supabase or API calls) so it opens offline, and `src/InstallPrompt.js` shows the "add to home screen" card. If you change caching, bump `CACHE` in the service worker.
 
 ### Layout
@@ -25,6 +27,11 @@ src/index.js        # React entry: renders <App /> and <InstallPrompt />, regist
 src/App.js          # most of the app: data, components, auth, screens
 src/supabase.js     # Supabase URL, anon key and the db() REST helper
 src/Tracker.js      # Classes & homework tracker (student mode, "classes" screen)
+src/Colleges.js     # College search + detail ("colleges" screen)
+src/data/colleges.json  # every degree-granting U.S. college, generated; don't edit by hand
+scripts/build-colleges.py  # regenerates colleges.json from College Scorecard
+src/data/admissions.json  # researched deadlines and how to apply, one school per line
+scripts/admissions/, research/admissions/  # research queue, merge and validation tools
 supabase/migrations/  # SQL for the database schema and RLS policies
 src/InstallPrompt.js  # "Get the FirstGen app" card (Android install button, iPhone how-to)
 ```
