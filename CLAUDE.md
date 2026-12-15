@@ -14,7 +14,7 @@ A web app for first-generation college students. It covers scholarships, guides 
 - Tables used by the client: `saved_scholarships`, `quiz_answers`, `classes`, `assignments`.
 - Migrations live in `supabase/migrations/`. Run each new one in the Supabase SQL Editor (or `supabase db push`) before merging code that needs it.
 - Deploy: Vercel
-- College data: U.S. Department of Education College Scorecard (`Most-Recent-Cohorts-Institution` file from https://collegescorecard.ed.gov/data/), filtered to operating, degree-granting schools. Refresh yearly with `python3 scripts/build-colleges.py <csv> <YYYY-MM>`. The JSON loads lazily as its own chunk. Deadlines exist only for the curated `COLLEGES` list in `App.js` (matched by Scorecard `id`); never invent deadlines for other schools.
+- College data: U.S. Department of Education College Scorecard (`Most-Recent-Cohorts-Institution` file from https://collegescorecard.ed.gov/data/), filtered to operating, degree-granting schools. Refresh yearly with `python3 scripts/build-colleges.py <csv> <YYYY-MM>`. The JSON loads lazily as its own chunk. Deadlines come from `src/data/admissions.json` (researched from each school's own admissions site; see `research/admissions/README.md`) or, failing that, the curated `COLLEGES` list in `App.js` (matched by Scorecard `id`). Never invent deadlines, and never use third-party sites as a source. Add research with `scripts/admissions/next.py`, `merge.py` and `validate.py`.
 - Phone app: an installable web app (PWA), not a store app. `public/manifest.json` and the icons make it installable, `public/service-worker.js` caches only this site's own files (never Supabase or API calls) so it opens offline, and `src/InstallPrompt.js` shows the "add to home screen" card. If you change caching, bump `CACHE` in the service worker.
 
 ### Layout
@@ -29,6 +29,8 @@ src/Tracker.js      # Classes & homework tracker (student mode, "classes" screen
 src/Colleges.js     # College search + detail ("colleges" screen)
 src/data/colleges.json  # every degree-granting U.S. college, generated; don't edit by hand
 scripts/build-colleges.py  # regenerates colleges.json from College Scorecard
+src/data/admissions.json  # researched deadlines and how to apply, one school per line
+scripts/admissions/, research/admissions/  # research queue, merge and validation tools
 supabase/migrations/  # SQL for the database schema and RLS policies
 src/InstallPrompt.js  # "Get the FirstGen app" card (Android install button, iPhone how-to)
 ```

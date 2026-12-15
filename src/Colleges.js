@@ -41,9 +41,10 @@ function loadColleges() {
     cache = import(/* webpackChunkName: "colleges" */ "./data/colleges.json").then((m) => {
       const d = m.default || m;
       const list = d.rows.map((r) => {
-        const [id, name, alias, city, state, url, netPriceUrl, control, level, admitRate, undergrads, netPrice, gradRate, pellRate, flags] = r;
+        const [id, name, alias, city, state, url, netPriceUrl, control, level, admitRate, undergrads, netPrice, gradRate, pellRate, flags,
+          openAdmission, testPolicy, satRange, actRange] = r;
         const c = { id, name, alias, city, state, url, netPriceUrl, control, level, admitRate, undergrads, netPrice, gradRate, pellRate,
-          hbcu: !!(flags & 1), online: !!(flags & 2) };
+          hbcu: !!(flags & 1), online: !!(flags & 2), openAdmission, testPolicy, satRange, actRange };
         c._name = norm(name);
         c._hay = ` ${c._name} ${norm(alias)} ${acronym(name)} ${norm(city)} ${norm(STATES[state])} ${state.toLowerCase()} `;
         return c;
@@ -54,6 +55,18 @@ function loadColleges() {
   }
   return cache;
 }
+
+// Researched admission processes and dates (official college sites only),
+// built up over time in src/data/admissions.json. See research/admissions/README.md.
+let admCache = null;
+function loadAdmissions() {
+  if (!admCache) {
+    admCache = import(/* webpackChunkName: "admissions" */ "./data/admissions.json").then((m) => m.default || m);
+    admCache.catch(() => { admCache = null; });
+  }
+  return admCache;
+}
+const hasDates = (e) => !!e && !e.status && (e.deadlines?.length > 0 || e.rolling);
 
 function search(list, query, state) {
   const q = norm(query);
@@ -85,10 +98,12 @@ export default function Colleges({ curated = [], accent = C.coral, gate = (fn) =
   const [state, setState] = useState("");
   const [shown, setShown] = useState(PAGE);
   const [selected, setSelected] = useState(null); // { college, curated }
+  const [admissions, setAdmissions] = useState({});
 
   useEffect(() => {
     let alive = true;
     loadColleges().then((d) => alive && setData(d)).catch(() => alive && setFailed(true));
+    loadAdmissions().then((a) => alive && setAdmissions(a)).catch(() => {});
     return () => { alive = false; };
   }, []);
 
@@ -105,7 +120,7 @@ export default function Colleges({ curated = [], accent = C.coral, gate = (fn) =
   };
 
   if (selected) {
-    return <CollegeDetail {...selected} accent={accent} released={data?.released} onBack={() => setSelected(null)} />;
+    return <CollegeDetail {...selected} admission={selected.college ? admissions[selected.college.id] : null} accent={accent} released={data?.released} onBack={() => setSelected(null)} />;
   }
 
   const showing = results.slice(0, shown);
@@ -158,7 +173,7 @@ export default function Colleges({ curated = [], accent = C.coral, gate = (fn) =
                   <div style={{ minWidth: 0, flex: 1 }}>
                     <div style={{ color: C.cream, fontSize: 14, fontWeight: 600, lineHeight: 1.35 }}>{c.name}</div>
                     <div style={{ color: C.creamDim, fontSize: 12, marginTop: 2 }}>
-                      {c.city}, {c.state} · {CONTROL[c.control]} · {LEVEL[c.level]}{curatedById.has(c.id) ? " · 📅 Deadlines" : ""}
+                      {c.city}, {c.state} · {CONTROL[c.control]} · {LEVEL[c.level]}{hasDates(admissions[c.id]) || curatedById.has(c.id) ? " · 📅 Deadlines" : ""}
                     </div>
                   </div>
                   <div style={{ color: C.creamFaint }}>›</div>
@@ -204,7 +219,21 @@ function releasedLabel(ym) {
 }
 
 // ── Detail ───────────────────────────────────────────────────
-function CollegeDetail({ college: c, curated, accent, released, onBack }) {
+const TEST_POLICY = {
+  1: "SAT or ACT required",
+  2: "SAT or ACT recommended",
+  3: "SAT and ACT not used",
+  5: "SAT or ACT optional (considered if you send them)",
+};
+
+const fmtDate = (iso) => {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(y, m - 1, d);
+};
+
+function CollegeDetail({ college: c, curated: curatedIn, admission, accent, released, onBack }) {
+  const researched = hasDates(admission) ? admission : null;
+  const curated = researched ? null : curatedIn;
   const title = c ? c.name : curated?.full || curated?.name;
   const yearsLabel = c?.level === 2 ? "within 3 years" : "within 6 years";
   const stats = c ? [
@@ -253,11 +282,13 @@ function CollegeDetail({ college: c, curated, accent, released, onBack }) {
         </>
       )}
 
+      {c && <HowToGetIn c={c} admission={researched} />}
+
       <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: C.creamDim, marginBottom: 10 }}>
-        {curated ? "Key deadlines" : "Dates to know"}
+        {researched ? `Deadlines${researched.term ? ` for ${researched.term}` : ""}` : curated ? "Key deadlines" : "Dates to know"}
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-        {curated ? curated.deadlines.map((d, i) => (
+        {researched ? <ResearchedDeadlines a={researched} /> : curated ? curated.deadlines.map((d, i) => (
           <div key={i} style={{ background: C.navyMid, border: `1px solid ${C.navyBorder}`, borderRadius: 18, padding: 16, display: "flex", gap: 14, alignItems: "flex-start" }}>
             <div style={{ background: `${urgencyColor(d.urgency)}18`, color: urgencyColor(d.urgency), borderRadius: 10, padding: "8px 10px", fontSize: 11, fontWeight: 700, flexShrink: 0, textAlign: "center", lineHeight: 1.4, minWidth: 44 }}>
               {d.date.split(" ")[0]}<br />{d.date.split(" ")[1] || ""}
@@ -283,9 +314,80 @@ function CollegeDetail({ college: c, curated, accent, released, onBack }) {
       </div>
       <div style={{ marginTop: 16, background: C.navyLight, borderRadius: 14, padding: 16, fontSize: 13, color: C.creamDim, lineHeight: 1.6 }}>
         ⚠️ Deadlines and costs change every year. Always confirm on the college's official website.
+        {researched && <> Dates checked {fmtDate(researched.checked).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })} on <a href={researched.source} target="_blank" rel="noopener noreferrer" style={{ color: accent }}>the school's admissions page</a>.</>}
         {c && <> Numbers are from the U.S. Department of Education College Scorecard{released ? ` (${releasedLabel(released)})` : ""}.</>}
       </div>
     </div>
+  );
+}
+
+function HowToGetIn({ c, admission: a }) {
+  const items = [];
+  if (c.openAdmission === 1) {
+    items.push(["✅", "Open admission", "This school accepts students who apply and meet basic requirements, like a high school diploma or GED."]);
+  }
+  if (a?.apply?.length) items.push(["🖊️", "How to apply", a.apply.join(" or ")]);
+  if (a && (a.fee != null || a.feeWaiver != null)) {
+    const fee = a.fee === 0 ? "Free to apply" : a.fee != null ? `$${a.fee} application fee` : "Application fee";
+    const waiver = a.feeWaiver ? "Fee waivers accepted. Ask your school counselor if money is tight." : "";
+    items.push(["💵", fee, waiver]);
+  }
+  if (c.testPolicy) {
+    const ranges = [c.satRange && `SAT ${c.satRange[0]}–${c.satRange[1]}`, c.actRange && `ACT ${c.actRange[0]}–${c.actRange[1]}`]
+      .filter(Boolean).join(" · ");
+    items.push(["📊", TEST_POLICY[c.testPolicy], ranges ? `Middle half of enrolled students: ${ranges}.` : ""]);
+  }
+  if (a?.requirements?.length) items.push(["📎", "What you'll send", a.requirements.join(" · ")]);
+  if (!items.length) return null;
+  return (
+    <>
+      <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: C.creamDim, marginBottom: 10 }}>How to get in</div>
+      <div style={{ background: C.navyMid, border: `1px solid ${C.navyBorder}`, borderRadius: 18, padding: "6px 16px", marginBottom: 22 }}>
+        {items.map(([icon, title, body], i) => (
+          <div key={title} style={{ display: "flex", gap: 12, padding: "12px 0", borderBottom: i < items.length - 1 ? `1px solid ${C.navyBorder}` : "none" }}>
+            <div style={{ fontSize: 18, lineHeight: 1.2 }}>{icon}</div>
+            <div>
+              <div style={{ fontSize: 13.5, fontWeight: 600, color: C.cream }}>{title}</div>
+              {body && <div style={{ fontSize: 12.5, color: C.creamDim, marginTop: 3, lineHeight: 1.5 }}>{body}</div>}
+            </div>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
+function ResearchedDeadlines({ a }) {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const rows = (a.deadlines || []).map((d) => ({ ...d, when: fmtDate(d.date) })).sort((x, y) => x.when - y.when);
+  return (
+    <>
+      {a.rolling && (
+        <InfoRow icon="🔄" title="Rolling admission">Applications are reviewed as they arrive. Apply early for the best chance and the most aid.</InfoRow>
+      )}
+      {rows.map((d, i) => {
+        const days = Math.round((d.when - today) / 864e5);
+        const past = days < 0;
+        const color = past ? C.creamFaint : days <= 30 ? C.coral : days <= 90 ? C.gold : C.sage;
+        const left = past ? " · passed" : days === 0 ? " · today" : days <= 60 ? ` · ${days} day${days === 1 ? "" : "s"} left` : "";
+        return (
+          <div key={i} style={{ background: C.navyMid, border: `1px solid ${C.navyBorder}`, borderRadius: 18, padding: 16, display: "flex", gap: 14, alignItems: "center", opacity: past ? 0.6 : 1 }}>
+            <div style={{ background: `${color}18`, color, borderRadius: 10, padding: "8px 10px", fontSize: 11, fontWeight: 700, flexShrink: 0, textAlign: "center", lineHeight: 1.4, minWidth: 48 }}>
+              {d.when.toLocaleDateString("en-US", { month: "short" })}<br />{d.when.getDate()}
+            </div>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontSize: 14, fontWeight: 600, color: C.cream, textDecoration: past ? "line-through" : "none" }}>{d.label}</div>
+              <div style={{ fontSize: 12, color: past ? C.creamDim : color, marginTop: 3 }}>
+                {d.when.toLocaleDateString("en-US", { weekday: "short", month: "long", day: "numeric", year: "numeric" })}{left}
+              </div>
+              {d.note && <div style={{ fontSize: 12, color: C.creamDim, marginTop: 3, lineHeight: 1.45 }}>{d.note}</div>}
+            </div>
+          </div>
+        );
+      })}
+      {a.notes && <InfoRow icon="💡" title="Good to know">{a.notes}</InfoRow>}
+    </>
   );
 }
 

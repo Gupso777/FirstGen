@@ -37,6 +37,17 @@ def url(v):
         v = "https://" + v
     return v
 
+def rng(lo, hi):
+    lo, hi = num(lo), num(hi)
+    return [int(lo), int(hi)] if lo is not None and hi is not None else None
+
+def sat_range(x):
+    """Middle 50% SAT total (reading + math)."""
+    parts = [num(x[k]) for k in ("SATVR25", "SATMT25", "SATVR75", "SATMT75")]
+    if any(p is None for p in parts):
+        return None
+    return [int(parts[0] + parts[1]), int(parts[2] + parts[3])]
+
 def main(src, released):
     rows = []
     with open(src, newline="", encoding="utf-8-sig") as f:
@@ -72,18 +83,27 @@ def main(src, released):
                 grad,
                 pct(x["PCTPELL"]),
                 flags,
+                {"1": 1, "2": 0}.get(x["OPENADMP"]),           # open admission
+                {"1": 1, "2": 2, "3": 3, "5": 5}.get(x["ADMCON7"]),  # SAT/ACT policy
+                sat_range(x),
+                rng(x["ACTCM25"], x["ACTCM75"]),
             ])
     rows.sort(key=lambda r: r[1].lower())
     out = {
         "source": "U.S. Department of Education, College Scorecard (Most-Recent-Cohorts-Institution)",
         "released": released,
         "fields": ["id", "name", "alias", "city", "state", "url", "netPriceUrl", "control",
-                   "level", "admitRate", "undergrads", "netPrice", "gradRate", "pellRate", "flags"],
+                   "level", "admitRate", "undergrads", "netPrice", "gradRate", "pellRate", "flags",
+                   "openAdmission", "testPolicy", "satRange", "actRange"],
         "notes": {
             "control": "1 public, 2 private nonprofit, 3 private for-profit",
             "level": "2 two-year, 4 four-year, 0 graduate only",
             "rates": "whole percents; null when not reported",
             "flags": "bit 1 HBCU, bit 2 online only",
+            "openAdmission": "1 yes, 0 no, null not reported",
+            "testPolicy": "SAT/ACT: 1 required, 2 recommended, 3 not used, 5 considered but not required",
+            "satRange": "middle 50% SAT total (reading + math)",
+            "actRange": "middle 50% ACT composite",
         },
         "rows": rows,
     }
