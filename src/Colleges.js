@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { PlusLock } from "./Plus";
 
 // College search over every degree-granting U.S. college (U.S. Department of
 // Education College Scorecard data, built by scripts/build-colleges.py).
@@ -91,7 +92,7 @@ const fmtMoney = (n) => (n == null ? null : `$${n.toLocaleString("en-US")}`);
 const fmtPct = (n) => (n == null ? null : `${n}%`);
 
 // ── Screen ───────────────────────────────────────────────────
-export default function Colleges({ curated = [], accent = C.coral, gate = (fn) => fn }) {
+export default function Colleges({ curated = [], accent = C.coral, gate = (fn) => fn, plus = false, onUpgrade = () => {} }) {
   const [data, setData] = useState(null);
   const [failed, setFailed] = useState(false);
   const [query, setQuery] = useState("");
@@ -120,7 +121,7 @@ export default function Colleges({ curated = [], accent = C.coral, gate = (fn) =
   };
 
   if (selected) {
-    return <CollegeDetail {...selected} admission={selected.college ? admissions[selected.college.id] : null} accent={accent} released={data?.released} onBack={() => setSelected(null)} />;
+    return <CollegeDetail {...selected} admission={selected.college ? admissions[selected.college.id] : null} accent={accent} released={data?.released} plus={plus} onUpgrade={onUpgrade} onBack={() => setSelected(null)} />;
   }
 
   const showing = results.slice(0, shown);
@@ -231,9 +232,11 @@ const fmtDate = (iso) => {
   return new Date(y, m - 1, d);
 };
 
-function CollegeDetail({ college: c, curated: curatedIn, admission, accent, released, onBack }) {
+function CollegeDetail({ college: c, curated: curatedIn, admission, accent, released, plus, onUpgrade, onBack }) {
   const researched = hasDates(admission) ? admission : null;
   const curated = researched ? null : curatedIn;
+  const locked = !plus && !!(researched || curated);
+  const dateCount = researched ? researched.deadlines?.length || 0 : curated ? curated.deadlines.length : 0;
   const title = c ? c.name : curated?.full || curated?.name;
   const yearsLabel = c?.level === 2 ? "within 3 years" : "within 6 years";
   const stats = c ? [
@@ -283,9 +286,14 @@ function CollegeDetail({ college: c, curated: curatedIn, admission, accent, rele
       )}
 
       <div className="fg-college-cols">
-      {c && <div><HowToGetIn c={c} admission={researched} /></div>}
+      {c && <div><HowToGetIn c={c} admission={plus ? researched : null} /></div>}
 
       <div>
+      {locked ? (
+        <PlusLock icon="📅" title={`${dateCount ? `${dateCount} key dates` : "Key dates"} for ${c?.name || title}`}
+          text={`Application deadlines${researched?.term ? ` for ${researched.term}` : ""}, decision dates and how to apply, checked on the school's own website, with a countdown for each.`}
+          onUpgrade={onUpgrade} />
+      ) : (<>
       <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: C.creamDim, marginBottom: 10 }}>
         {researched ? `Deadlines${researched.term ? ` for ${researched.term}` : ""}` : curated ? "Key deadlines" : "Dates to know"}
       </div>
@@ -314,11 +322,12 @@ function CollegeDetail({ college: c, curated: curatedIn, admission, accent, rele
           </>
         )}
       </div>
+      </>)}
       </div>
       </div>
       <div style={{ marginTop: 16, background: C.navyLight, borderRadius: 14, padding: 16, fontSize: 13, color: C.creamDim, lineHeight: 1.6 }}>
         ⚠️ Deadlines and costs change every year. Always confirm on the college's official website.
-        {researched && <> Dates checked {fmtDate(researched.checked).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })} on <a href={researched.source} target="_blank" rel="noopener noreferrer" style={{ color: accent }}>the school's admissions page</a>.</>}
+        {researched && !locked && <> Dates checked {fmtDate(researched.checked).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })} on <a href={researched.source} target="_blank" rel="noopener noreferrer" style={{ color: accent }}>the school's admissions page</a>.</>}
         {c && <> Numbers are from the U.S. Department of Education College Scorecard{released ? ` (${releasedLabel(released)})` : ""}.</>}
       </div>
     </div>

@@ -1,7 +1,7 @@
 /* FirstGen service worker.
    Only handles this site's own files. Supabase, AI and font requests are never
    touched, so auth and saved data always come straight from the network. */
-const CACHE = "firstgen-v1";
+const CACHE = "firstgen-v2";
 const SHELL = ["/", "/index.html", "/manifest.json", "/icon-192.png", "/icon-512.png"];
 
 self.addEventListener("install", (event) => {
@@ -28,8 +28,13 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put("/index.html", copy));
+          // Only the app itself is saved for offline use, never side pages
+          // like /checkout-done.html.
+          const isApp = !/\.html?$/.test(url.pathname) || url.pathname === "/index.html";
+          if (res.ok && isApp) {
+            const copy = res.clone();
+            caches.open(CACHE).then((c) => c.put("/index.html", copy));
+          }
           return res;
         })
         .catch(() => caches.match("/index.html"))
