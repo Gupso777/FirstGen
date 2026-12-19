@@ -1,7 +1,8 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { SUPABASE_URL, SUPABASE_KEY } from "./supabase";
 import Tracker from "./Tracker";
 import Colleges from "./Colleges";
+import { PlusSheet, PlusLock, PlusTag, fetchPlan, isPlus } from "./Plus";
 
 // ── Supabase Config: see src/supabase.js ──────────────────
 
@@ -388,6 +389,41 @@ export default function App() {
   const [expandedSch, setExpandedSch] = useState(null);
   const [savedScholarships, setSavedScholarships] = useState([]);
 
+  // ── FirstGen Plus subscription ─────────────────────────────
+  const [plan, setPlan] = useState(null);          // null = not loaded yet
+  const [showPlus, setShowPlus] = useState(false);
+  const checkoutPending = useRef(false);
+  const plus = isPlus(plan);
+
+  const refreshPlan = useCallback(() => {
+    if (!user?.token) { setPlan(null); return Promise.resolve(null); }
+    return fetchPlan(user.token).then((p) => { setPlan(p); return p; }).catch(() => null);
+  }, [user?.token]);
+
+  useEffect(() => { refreshPlan(); }, [refreshPlan]);
+
+  // Checkout happens in another tab. When the student comes back, check again
+  // (a few times, since Stripe can take a moment to tell us).
+  useEffect(() => {
+    if (!user?.token) return;
+    let timer;
+    const onBack = () => {
+      if (document.visibilityState !== "visible") return;
+      let tries = checkoutPending.current ? 6 : 1;
+      const check = () => refreshPlan().then((p) => {
+        if (isPlus(p)) { checkoutPending.current = false; return; }
+        if (--tries > 0) timer = setTimeout(check, 2500);
+      });
+      clearTimeout(timer);
+      check();
+    };
+    document.addEventListener("visibilitychange", onBack);
+    window.addEventListener("focus", onBack);
+    return () => { clearTimeout(timer); document.removeEventListener("visibilitychange", onBack); window.removeEventListener("focus", onBack); };
+  }, [user?.token, refreshPlan]);
+
+  const openPlus = () => setShowPlus(true);
+
   // Load saved scholarships + quiz answers from Supabase on login
   useEffect(() => {
     if (!user?.token) { setSavedScholarships([]); return; }
@@ -498,6 +534,7 @@ export default function App() {
 
     /* ── Laptop & desktop layout (phones keep the layout above) ── */
     @media (min-width: 1024px) {
+      .fg-plus-sheet { border-radius:24px !important; margin:auto; max-width:460px !important; }
       .fg-shell { max-width:none !important; margin:0 0 0 248px !important; }
       .fg-header, .fg-guest { padding-left:48px !important; padding-right:48px !important; }
       .fg-brand { visibility:hidden; }
@@ -580,6 +617,14 @@ export default function App() {
       {/* Auth modal overlay */}
       {showAuth && <AuthModal {...{authMode,setAuthMode,authEmail,setAuthEmail,authPassword,setAuthPassword,authName,setAuthName,authError,authLoading,handleAuth,handleForgotPassword,onContinueAsGuest:!isHardGate?handleContinueAsGuest:null,accent,isHardGate}} />}
 
+      {showPlus && (
+        <PlusSheet user={user} plan={plan}
+          onClose={() => setShowPlus(false)}
+          onRequireAuth={() => { setShowPlus(false); setAuthMode("signup"); setIsHardGate(false); setShowAuth(true); }}
+          onStarted={() => { checkoutPending.current = true; }}
+          onRefresh={refreshPlan} />
+      )}
+
       {/* Header */}
       <div className="fg-header" style={{ padding:"16px 20px 14px", display:"flex", justifyContent:"space-between", alignItems:"center", borderBottom:`1px solid ${T.navyBorder}` }}>
         <div className="fg-brand">
@@ -596,6 +641,9 @@ export default function App() {
               Sign Up
             </button>
           )}
+          <button onClick={openPlus} aria-label={plus ? "Your FirstGen Plus subscription" : "Get FirstGen Plus"} style={{ background:plus?`${T.gold}22`:"none", border:`1px solid ${T.gold}66`, borderRadius:10, color:T.gold, fontSize:11, fontWeight:700, padding:"6px 10px", cursor:"pointer", fontFamily:"'DM Sans',sans-serif" }}>
+            {plus ? "⭐ Plus" : "⭐ Go Plus"}
+          </button>
           <button onClick={() => { setMode(null); setScreen("home"); setSelectedTopic(null); setSchStep(0); setSchAnswers({}); }} style={{ background:T.navyLight, border:`1px solid ${T.navyBorder}`, borderRadius:10, color:T.creamDim, fontSize:11, fontWeight:600, padding:"6px 12px", cursor:"pointer", fontFamily:"'DM Sans',sans-serif" }}>
             Switch
           </button>
@@ -630,7 +678,7 @@ export default function App() {
               <button onClick={gate(() => setScreen("classes"))} style={{ display:"flex", alignItems:"center", gap:14, width:"100%", background:T.navyMid, border:`1px solid ${accent}55`, borderRadius:18, padding:"16px 18px", cursor:"pointer", textAlign:"left", marginBottom:12 }}>
                 <div style={{ fontSize:28 }}>📚</div>
                 <div style={{ flex:1 }}>
-                  <div style={{ color:T.cream, fontSize:14, fontWeight:600 }}>Classes & Homework</div>
+                  <div style={{ color:T.cream, fontSize:14, fontWeight:600 }}>Classes & Homework{!plus && <PlusTag style={{ marginLeft:8, verticalAlign:"middle" }} />}</div>
                   <div style={{ color:T.creamDim, fontSize:12, marginTop:2 }}>See what's due today and this week</div>
                 </div>
                 <div style={{ color:accent, fontSize:18 }}>›</div>
@@ -666,7 +714,18 @@ export default function App() {
         )}
 
         {/* ── CLASSES & HOMEWORK ── */}
-        {screen==="classes" && (
+        {screen==="classes" && user && !plan && (
+          <div className="pulse" style={{ color:T.creamDim, fontSize:13.5, padding:"12px 4px" }}>Loading…</div>
+        )}
+        {screen==="classes" && user && plan && !plus && (
+          <div className="slide">
+            <div style={{ fontFamily:"'Playfair Display',serif", fontSize:26, marginBottom:16 }}>Classes & Homework</div>
+            <PlusLock icon="📚" title="Never miss an assignment"
+              text="Add your classes and homework, and see what's due today, this week, and what's late. Anything you already added is saved and comes back when you subscribe."
+              onUpgrade={openPlus} />
+          </div>
+        )}
+        {screen==="classes" && (!user || plus) && (
           <Tracker
             user={user}
             accent={accent}
@@ -720,7 +779,7 @@ export default function App() {
         )}
 
         {/* ── COLLEGES ── */}
-        {screen==="colleges" && <Colleges curated={COLLEGES} accent={accent} gate={gate} />}
+        {screen==="colleges" && <Colleges curated={COLLEGES} accent={accent} gate={gate} plus={plus} onUpgrade={openPlus} />}
 
         {/* ── SCHOLARSHIPS ── */}
         {screen==="scholarships" && schStep===0 && (

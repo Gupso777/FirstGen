@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { db, AuthExpiredError } from "./supabase";
+import { buildICS, downloadICS } from "./calendar";
 
 // Classes & homework tracker.
 // Data lives in the Supabase `classes` and `assignments` tables
@@ -325,6 +326,20 @@ function DueTab({ classes, grouped, classById, now, accent, showDone, setShowDon
   }
 
   const openTotal = GROUPS.reduce((n, g) => n + grouped[g.key].length, 0);
+  const upcoming = [...grouped.today, ...grouped.week, ...grouped.later].filter((a) => a.due_at);
+  const exportCalendar = () => {
+    const events = upcoming.map((a) => {
+      const cls = classById[a.class_id];
+      return {
+        uid: `assignment-${a.id}`,
+        title: `${a.title}${cls ? ` (${cls.code || cls.name})` : ""} due`,
+        start: new Date(a.due_at),
+        description: [cls?.name, a.notes].filter(Boolean).join("\n"),
+        alarms: ["-P1D", "-PT2H"],
+      };
+    });
+    downloadICS("firstgen-homework.ics", buildICS(events, "FirstGen homework"));
+  };
 
   return (
     <>
@@ -337,7 +352,13 @@ function DueTab({ classes, grouped, classById, now, accent, showDone, setShowDon
         ))}
       </div>
 
-      <button className="btn" onClick={onAdd} style={{ maxWidth: "none", marginBottom: 20 }}>+ Add assignment</button>
+      <button className="btn" onClick={onAdd} style={{ maxWidth: "none", marginBottom: upcoming.length ? 10 : 20 }}>+ Add assignment</button>
+      {upcoming.length > 0 && (
+        <button onClick={exportCalendar}
+          style={{ width: "100%", background: C.navyLight, border: `1px solid ${C.navyBorder}`, borderRadius: 12, color: C.cream, fontSize: 13.5, fontWeight: 600, padding: 12, cursor: "pointer", marginBottom: 20, fontFamily: "'DM Sans',sans-serif" }}>
+          📆 Add homework to my calendar ({upcoming.length})
+        </button>
+      )}
 
       {openTotal === 0 && (
         <Card style={{ textAlign: "center", marginBottom: 16 }}>

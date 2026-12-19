@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>FirstGen Plus</title>
+  <style>
+    body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center; background:#0B0E1A; color:#F2EDE4; font-family:system-ui,-apple-system,"Segoe UI",sans-serif; padding:24px; box-sizing:border-box; text-align:center; }
+    .card { max-width:360px; }
+    .icon { font-size:52px; margin-bottom:14px; }
+    h1 { font-family:Georgia,serif; font-weight:400; font-size:28px; margin:0 0 10px; }
+    p { color:#9B9488; font-size:15px; line-height:1.6; margin:0 0 24px; }
+    a { display:block; background:#E8593A; color:#fff; text-decoration:none; border-radius:14px; padding:15px; font-weight:600; font-size:15px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="icon" id="icon">⭐</div>
+    <h1 id="title">You're all set!</h1>
+    <p id="msg">Welcome to FirstGen Plus. Go back to the FirstGen tab and everything is unlocked.</p>
+    <a href="/" id="back">Back to FirstGen</a>
+  </div>
+  <script>
+    var s = new URLSearchParams(location.search).get("status");
+    var copy = {
+      canceled: ["🙂", "No charge made", "You didn't subscribe, and you weren't charged. You can close this tab."],
+      portal: ["✅", "Changes saved", "Go back to the FirstGen tab to keep going. You can close this tab."]
+    }[s];
+    if (copy) {
+      document.getElementById("icon").textContent = copy[0];
+      document.getElementById("title").textContent = copy[1];
+      document.getElementById("msg").textContent = copy[2];
+    }
+    // If this tab was opened by FirstGen, closing it drops the student back into the app.
+    document.getElementById("back").addEventListener("click", function (e) {
+      if (window.opener && !window.opener.closed) { e.preventDefault(); try { window.opener.focus(); } catch (_) {} window.close(); }
+    });
+  </script>
+</body>
+</html>
