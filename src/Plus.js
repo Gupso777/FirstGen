@@ -19,8 +19,9 @@ export const PERKS = [
   { icon: "📚", title: "Classes & homework tracker", text: "See what's due today, this week, and what's late." },
   { icon: "📅", title: "College deadlines and how to apply", text: "Dates checked on each college's own website, with days left." },
   { icon: "🔔", title: "Reminders on your phone", text: "Add homework and deadlines to your phone's calendar with alerts before each one." },
+  { icon: "🗂️", title: "25 letter decodes a day", text: "Free accounts get 5. Plenty for aid season." },
 ];
-export const FREE_STUFF = "The Survival Guide, scholarship matches, saved scholarships and college costs stay free.";
+export const FREE_STUFF = "The Survival Guide, scholarship matches, saved scholarships, college costs and 5 letter decodes a day stay free.";
 
 // Returns { status, current_period_end, cancel_at_period_end } or { status: "none" }.
 export async function fetchPlan(token) {
