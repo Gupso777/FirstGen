@@ -57,6 +57,7 @@ There is no separate lint script. ESLint (`react-app` config) runs inside `npm s
 ## What already works (don't break it)
 
 - Supabase auth (sign up, log in, session persistence across reloads via `src/session.js`)
+- Email links: "confirm your email" and "reset password" links log the student in (`takeEmailLink` in `src/session.js`); a reset link then asks for a new password. Signup and reset requests send `redirect_to` back to this site, so the site URL must be listed in Supabase → Authentication → URL Configuration.
 - Scholarship bookmarks, saved per user, which work end to end
 - The Guide section, including the ".edu Email = Free Money" tips
 

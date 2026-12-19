@@ -3,7 +3,7 @@ import { SUPABASE_URL, SUPABASE_KEY } from "./supabase";
 import Tracker from "./Tracker";
 import Colleges from "./Colleges";
 import { PlusSheet, PlusLock, PlusTag, fetchPlan, isPlus } from "./Plus";
-import { SESSION_KEY, clearSession, fromTokenResponse, loadMode, loadSession, refreshSession, saveMode, saveSession, secondsLeft, signOutRemote, toUser } from "./session";
+import { SESSION_KEY, clearSession, fromTokenResponse, loadMode, loadSession, refreshSession, returnUrl, saveMode, saveSession, secondsLeft, sessionFromLink, setNewPassword, signOutRemote, takeEmailLink, toUser } from "./session";
 
 // ── Supabase Config: see src/supabase.js ──────────────────
 
@@ -97,6 +97,44 @@ const anonQuestions = [
 const UC = (u) => u==="high" ? T.coral : u==="medium" ? T.gold : T.sage;
 
 // ── Auth Modal ─────────────────────────────────────────────────
+// Shown after a student opens the "reset password" link from their email.
+function NewPasswordModal({ onSave, onSkip }) {
+  const [pw, setPw] = useState("");
+  const [pw2, setPw2] = useState("");
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const save = async () => {
+    setError("");
+    if (pw.length < 6) { setError("Password must be at least 6 characters."); return; }
+    if (pw !== pw2) { setError("The two passwords don't match."); return; }
+    setSaving(true);
+    const problem = await onSave(pw);
+    setSaving(false);
+    if (problem) setError(problem);
+  };
+  const input = { background:T.navyLight, border:`1px solid ${T.navyBorder}`, borderRadius:12, color:T.cream, fontFamily:"'DM Sans',sans-serif", fontSize:14, padding:"13px 16px", outline:"none", width:"100%", boxSizing:"border-box", marginBottom:12 };
+  return (
+    <div role="dialog" aria-label="Choose a new password" style={{ position:"fixed", inset:0, zIndex:1000, display:"flex", alignItems:"flex-end", justifyContent:"center", background:"rgba(0,0,0,0.7)", backdropFilter:"blur(6px)" }}>
+      <div style={{ background:T.navyMid, border:`1px solid ${T.navyBorder}`, borderRadius:"24px 24px 0 0", width:"100%", maxWidth:430, padding:"28px 24px 40px", animation:"slideUp 0.35s ease" }}>
+        <div style={{ width:40, height:4, background:T.navyBorder, borderRadius:2, margin:"0 auto 24px" }} />
+        <div style={{ textAlign:"center", marginBottom:24 }}>
+          <div style={{ fontFamily:"'Playfair Display',serif", fontSize:24, color:T.cream, marginBottom:6 }}>Choose a new password</div>
+          <div style={{ color:T.creamDim, fontSize:13, lineHeight:1.6 }}>You're logged in. Pick a new password for next time.</div>
+        </div>
+        <input placeholder="New password" aria-label="New password" type="password" autoComplete="new-password" value={pw} onChange={e => setPw(e.target.value)} style={input} />
+        <input placeholder="Type it again" aria-label="Type the new password again" type="password" autoComplete="new-password" value={pw2} onChange={e => setPw2(e.target.value)} onKeyDown={e => e.key === "Enter" && save()} style={{ ...input, marginBottom:16 }} />
+        {error && <div style={{ color:T.coral, fontSize:13, marginBottom:12, textAlign:"center", lineHeight:1.5 }}>{error}</div>}
+        <button onClick={save} disabled={saving} style={{ background:T.coral, color:"#fff", border:"none", borderRadius:14, padding:"15px 24px", fontSize:15, fontWeight:600, cursor:"pointer", width:"100%", fontFamily:"'DM Sans',sans-serif", opacity:saving?0.6:1, marginBottom:12 }}>
+          {saving ? "Saving..." : "Save new password"}
+        </button>
+        <button onClick={onSkip} style={{ background:"none", border:"none", color:T.creamDim, fontSize:13, cursor:"pointer", width:"100%", padding:"8px", fontFamily:"'DM Sans',sans-serif" }}>
+          Not now
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function AuthModal({ authMode, setAuthMode, authEmail, setAuthEmail, authPassword, setAuthPassword, authName, setAuthName, authError, authLoading, handleAuth, handleForgotPassword, onContinueAsGuest, accent, isHardGate }) {
   if (authMode === "forgot") {
     return (
@@ -262,14 +300,17 @@ export default function App() {
   // ── Auth ───────────────────────────────────────────────────
   // The login is saved on this device so a reload doesn't log the student out,
   // and renewed shortly before it expires (see src/session.js).
+  // A link from a Supabase email (confirm email / reset password) brings its own login.
+  const [emailLink] = useState(() => takeEmailLink());
+  const linkPending = useRef(!!emailLink?.data);
   const [session, setSession] = useState(() => loadSession());
-  const [authReady, setAuthReady] = useState(() => { const s = loadSession(); return !s || secondsLeft(s) > 60; });
+  const [authReady, setAuthReady] = useState(() => { const s = loadSession(); return !linkPending.current && (!s || secondsLeft(s) > 60); });
   const user = useMemo(() => toUser(session), [session]);
   const startSession = (s) => { saveSession(s); setSession(s); };
   const endSession = () => { signOutRemote(session); clearSession(); setSession(null); };
 
   useEffect(() => {
-    if (!session) { setAuthReady(true); return; }
+    if (!session) { if (!linkPending.current) setAuthReady(true); return; }
     let alive = true;
     let timer;
     const renew = async () => {
@@ -316,6 +357,35 @@ export default function App() {
   const [authLoading, setAuthLoading] = useState(false);
   const [clicks, setClicks] = useState(0);
   const FREE_CLICKS = 4;
+  const [askNewPassword, setAskNewPassword] = useState(false);
+  const [notice, setNotice] = useState("");
+
+  // Handle the email link once, when the app opens.
+  useEffect(() => {
+    if (!emailLink) return;
+    const showLogin = (message) => { setAuthMode(emailLink.type === "recovery" ? "forgot" : "login"); setAuthError(message); setIsHardGate(false); setShowAuth(true); };
+    if (emailLink.error) { showLogin(emailLink.error); return; }
+    sessionFromLink(emailLink.data)
+      .then((s) => {
+        saveSession(s); setSession(s); setClicks(0);
+        if (emailLink.type === "recovery") setAskNewPassword(true);
+        else setNotice("✅ Your email is confirmed and you're logged in.");
+      })
+      .catch(() => showLogin("That email link didn't work. Please try again."))
+      .finally(() => { linkPending.current = false; setAuthReady(true); });
+  }, [emailLink]);
+
+  useEffect(() => {
+    if (!notice) return;
+    const t = setTimeout(() => setNotice(""), 6000);
+    return () => clearTimeout(t);
+  }, [notice]);
+
+  const saveNewPassword = async (pw) => {
+    const problem = await setNewPassword(session, pw);
+    if (!problem) { setAskNewPassword(false); setNotice("✅ New password saved."); }
+    return problem;
+  };
 
   const gate = (fn) => () => {
     if (user) { fn(); return; }
@@ -338,7 +408,7 @@ export default function App() {
 
     try {
       if (authMode === "signup") {
-        const res = await fetch(`${SUPABASE_URL}/auth/v1/signup`, {
+        const res = await fetch(`${SUPABASE_URL}/auth/v1/signup?redirect_to=${encodeURIComponent(returnUrl())}`, {
           method: "POST",
           headers: { "Content-Type": "application/json", "apikey": SUPABASE_KEY },
           body: JSON.stringify({
@@ -394,7 +464,7 @@ export default function App() {
     if (!authEmail.includes("@")) { setAuthError("Please enter a valid email."); return; }
     setAuthLoading(true);
     try {
-      const res = await fetch(`${SUPABASE_URL}/auth/v1/recover`, {
+      const res = await fetch(`${SUPABASE_URL}/auth/v1/recover?redirect_to=${encodeURIComponent(returnUrl())}`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "apikey": SUPABASE_KEY },
         body: JSON.stringify({ email: authEmail }),
@@ -604,6 +674,18 @@ export default function App() {
     }
   `;
 
+  // Email-link results, shown on top of any screen.
+  const linkUi = (
+    <>
+      {askNewPassword && session && <NewPasswordModal onSave={saveNewPassword} onSkip={() => setAskNewPassword(false)} />}
+      {notice && (
+        <div role="status" onClick={() => setNotice("")} style={{ position:"fixed", top:16, left:"50%", transform:"translateX(-50%)", zIndex:1001, background:T.navyLight, border:`1px solid ${T.sage}`, color:T.cream, borderRadius:14, padding:"12px 18px", fontSize:14, fontFamily:"'DM Sans',sans-serif", maxWidth:"calc(100% - 32px)", boxShadow:"0 8px 24px rgba(0,0,0,0.4)", cursor:"pointer" }}>
+          {notice}
+        </div>
+      )}
+    </>
+  );
+
   // ── MODE SELECTOR ──────────────────────────────────────────
   // Renewing a saved login that has expired: show a short splash, not the guest view.
   if (!authReady) return (
@@ -650,6 +732,7 @@ export default function App() {
         </div>
       </div>
       {showAuth && <AuthModal {...{authMode,setAuthMode,authEmail,setAuthEmail,authPassword,setAuthPassword,authName,setAuthName,authError,authLoading,handleAuth,handleForgotPassword,onContinueAsGuest:handleContinueAsGuest,accent:T.coral,isHardGate}} />}
+      {linkUi}
     </div>
   );
 
@@ -667,6 +750,8 @@ export default function App() {
   return (
     <div className="fg-shell" style={{ minHeight:"100vh", background:T.navy, color:T.cream, fontFamily:"'DM Sans',sans-serif", maxWidth:430, margin:"0 auto", position:"relative" }}>
       <style>{CSS}</style>
+
+      {linkUi}
 
       {/* Auth modal overlay */}
       {showAuth && <AuthModal {...{authMode,setAuthMode,authEmail,setAuthEmail,authPassword,setAuthPassword,authName,setAuthName,authError,authLoading,handleAuth,handleForgotPassword,onContinueAsGuest:!isHardGate?handleContinueAsGuest:null,accent,isHardGate}} />}
