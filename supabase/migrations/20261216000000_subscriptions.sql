@@ -26,5 +26,6 @@ create policy "Read own subscription"
   to authenticated
   using (user_id = auth.uid());
 
-revoke insert, update, delete on public.subscriptions from anon, authenticated;
+revoke all on public.subscriptions from anon;
+revoke insert, update, delete, truncate, references, trigger on public.subscriptions from authenticated;
 grant select on public.subscriptions to authenticated;
