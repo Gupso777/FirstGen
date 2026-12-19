@@ -7,6 +7,12 @@ import { findUserByCustomer, stripe, upsertRow } from "../_shared/common.ts";
 
 const crypto = Stripe.createSubtleCryptoProvider();
 
+// Stripe can deliver events out of order, so never trust the copy inside the
+// event: always fetch the subscription's current state before saving it.
+async function syncById(id: string) {
+  await sync(await stripe.subscriptions.retrieve(id));
+}
+
 async function sync(sub: Stripe.Subscription) {
   const customer = typeof sub.customer === "string" ? sub.customer : sub.customer.id;
   const userId = sub.metadata?.user_id || (await findUserByCustomer(customer));
@@ -46,14 +52,14 @@ Deno.serve(async (req) => {
         const s = event.data.object as Stripe.Checkout.Session;
         if (s.mode === "subscription" && s.subscription) {
           const id = typeof s.subscription === "string" ? s.subscription : s.subscription.id;
-          await sync(await stripe.subscriptions.retrieve(id));
+          await syncById(id);
         }
         break;
       }
       case "customer.subscription.created":
       case "customer.subscription.updated":
       case "customer.subscription.deleted":
-        await sync(event.data.object as Stripe.Subscription);
+        await syncById((event.data.object as Stripe.Subscription).id);
         break;
     }
     return new Response(JSON.stringify({ received: true }), { headers: { "Content-Type": "application/json" } });
