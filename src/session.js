@@ -76,3 +76,59 @@ export function loadMode() {
 export function saveMode(m) {
   try { m ? localStorage.setItem(MODE_KEY, m) : localStorage.removeItem(MODE_KEY); } catch {}
 }
+
+// ── Links in Supabase emails (confirm email, reset password) ──────────────
+// Supabase sends the student back here with the login in the address, e.g.
+//   #access_token=...&refresh_token=...&expires_in=3600&type=recovery
+// or, if the link is old or used, #error=...&error_description=...
+
+// Where email links should bring the student back to.
+export const returnUrl = () => `${window.location.origin}/`;
+
+// Reads (and removes) an email link from the address. Returns null if there is none.
+export function takeEmailLink() {
+  const hash = window.location.hash.replace(/^#/, "");
+  if (!hash) return null;
+  const p = new URLSearchParams(hash);
+  if (!p.get("access_token") && !p.get("error") && !p.get("error_description")) return null;
+  try { window.history.replaceState(null, "", window.location.pathname + window.location.search); } catch {}
+  if (!p.get("access_token")) {
+    const code = p.get("error_code") || "";
+    const message = code === "otp_expired" || /expired|invalid/i.test(p.get("error_description") || "")
+      ? "That email link has expired or was already used. Please ask for a new one."
+      : (p.get("error_description") || "That email link didn't work. Please try again.").replace(/\+/g, " ");
+    return { error: message };
+  }
+  return {
+    type: p.get("type") || "signup",
+    data: {
+      access_token: p.get("access_token"),
+      refresh_token: p.get("refresh_token"),
+      expires_in: Number(p.get("expires_in")) || 3600,
+      expires_at: Number(p.get("expires_at")) || undefined,
+    },
+  };
+}
+
+// Turns the login from an email link into a saved session (looks up who it is).
+export async function sessionFromLink(data) {
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+    headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${data.access_token}` },
+  });
+  if (!res.ok) throw new Error(`user lookup failed (${res.status})`);
+  const user = await res.json();
+  return fromTokenResponse({ ...data, user });
+}
+
+// Sets a new password for the logged-in student.
+export async function setNewPassword(s, password) {
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY, Authorization: `Bearer ${s.access_token}` },
+    body: JSON.stringify({ password }),
+  });
+  if (res.ok) return null;
+  let data = null;
+  try { data = await res.json(); } catch {}
+  return (data && (data.msg || data.error_description || data.message)) || `Couldn't save your new password (error ${res.status}).`;
+}
