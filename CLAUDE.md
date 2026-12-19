@@ -17,6 +17,7 @@ A web app for first-generation college students. It covers scholarships, guides 
 - Decode a Letter: the app calls the `decode-letter` Edge Function, which checks a daily limit (`decode_usage` table, `use_decode()`; free 5/day, Plus 25/day, app-wide cap) and calls Claude with `ANTHROPIC_API_KEY` from Edge Function secrets. Never call an AI API from the browser. Setup: `docs/decode-setup.md`.
 - Migrations live in `supabase/migrations/`. Run each new one in the Supabase SQL Editor (or `supabase db push`) before merging code that needs it.
 - Deploy: Vercel
+- Keep-awake: Supabase's free plan pauses after about a week of no activity. A Vercel cron job (`vercel.json`) calls `api/keep-awake.js` once a day, which runs `public.keep_awake()` (just `select now()`) with the anon key. If `CRON_SECRET` is set in Vercel, only Vercel's cron can call it. Moving to Supabase Pro makes this unnecessary.
 - College data: U.S. Department of Education College Scorecard (`Most-Recent-Cohorts-Institution` file from https://collegescorecard.ed.gov/data/), filtered to operating, degree-granting schools. Refresh yearly with `python3 scripts/build-colleges.py <csv> <YYYY-MM>`. The JSON loads lazily as its own chunk. Deadlines come from `src/data/admissions.json` (researched from each school's own admissions site; see `research/admissions/README.md`) or, failing that, the curated `COLLEGES` list in `App.js` (matched by Scorecard `id`). Never invent deadlines, and never use third-party sites as a source. Add research with `scripts/admissions/next.py`, `merge.py` and `validate.py`.
 - Phone app: an installable web app (PWA), not a store app. `public/manifest.json` and the icons make it installable, `public/service-worker.js` caches only this site's own files (never Supabase or API calls) so it opens offline, and `src/InstallPrompt.js` shows the "add to home screen" card. If you change caching, bump `CACHE` in the service worker.
 
@@ -34,6 +35,7 @@ src/Colleges.js     # College search + detail ("colleges" screen)
 src/Plus.js         # FirstGen Plus: plan lookup, paywall card, upgrade/manage sheet
 src/calendar.js     # builds .ics files for "Add to my calendar" (homework and college deadlines, with reminders)
 public/checkout-done.html  # page Stripe returns to after checkout or the portal
+api/keep-awake.js, vercel.json  # daily Vercel cron that keeps the free Supabase database from pausing
 supabase/functions/  # Edge Functions: create-checkout, billing-portal, stripe-webhook, decode-letter (_shared/http.ts: CORS, login check)
 docs/payments-setup.md  # how to connect Stripe and get paid
 docs/decode-setup.md    # AI key, usage table and deploy steps for Decode a Letter
