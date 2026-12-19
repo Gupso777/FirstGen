@@ -30,6 +30,7 @@ src/supabase.js     # Supabase URL, anon key and the db() REST helper
 src/Tracker.js      # Classes & homework tracker (student mode, "classes" screen)
 src/Colleges.js     # College search + detail ("colleges" screen)
 src/Plus.js         # FirstGen Plus: plan lookup, paywall card, upgrade/manage sheet
+src/calendar.js     # builds .ics files for "Add to my calendar" (homework and college deadlines, with reminders)
 public/checkout-done.html  # page Stripe returns to after checkout or the portal
 supabase/functions/  # Edge Functions: create-checkout, billing-portal, stripe-webhook
 docs/payments-setup.md  # how to connect Stripe and get paid
