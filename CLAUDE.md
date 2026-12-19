@@ -27,6 +27,7 @@ public/manifest.json, public/service-worker.js, public/*.png  # installable app
 src/index.js        # React entry: renders <App /> and <InstallPrompt />, registers the service worker
 src/App.js          # most of the app: data, components, auth, screens
 src/supabase.js     # Supabase URL, anon key and the db() REST helper
+src/session.js      # keeps students logged in: saves the Supabase session on the device, renews it before it expires, syncs tabs, remembers student/parent mode
 src/Tracker.js      # Classes & homework tracker (student mode, "classes" screen)
 src/Colleges.js     # College search + detail ("colleges" screen)
 src/Plus.js         # FirstGen Plus: plan lookup, paywall card, upgrade/manage sheet
@@ -55,7 +56,7 @@ There is no separate lint script. ESLint (`react-app` config) runs inside `npm s
 
 ## What already works (don't break it)
 
-- Supabase auth (sign up, log in, session persistence)
+- Supabase auth (sign up, log in, session persistence across reloads via `src/session.js`)
 - Scholarship bookmarks, saved per user, which work end to end
 - The Guide section, including the ".edu Email = Free Money" tips
 

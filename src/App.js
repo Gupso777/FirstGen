@@ -1,8 +1,9 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { SUPABASE_URL, SUPABASE_KEY } from "./supabase";
 import Tracker from "./Tracker";
 import Colleges from "./Colleges";
 import { PlusSheet, PlusLock, PlusTag, fetchPlan, isPlus } from "./Plus";
+import { SESSION_KEY, clearSession, fromTokenResponse, loadMode, loadSession, refreshSession, saveMode, saveSession, secondsLeft, signOutRemote, toUser } from "./session";
 
 // ── Supabase Config: see src/supabase.js ──────────────────
 
@@ -259,7 +260,52 @@ function ScholarshipResults({ results, expandedSch, setExpandedSch, onReset, acc
 export default function App() {
 
   // ── Auth ───────────────────────────────────────────────────
-  const [user, setUser] = useState(null);
+  // The login is saved on this device so a reload doesn't log the student out,
+  // and renewed shortly before it expires (see src/session.js).
+  const [session, setSession] = useState(() => loadSession());
+  const [authReady, setAuthReady] = useState(() => { const s = loadSession(); return !s || secondsLeft(s) > 60; });
+  const user = useMemo(() => toUser(session), [session]);
+  const startSession = (s) => { saveSession(s); setSession(s); };
+  const endSession = () => { signOutRemote(session); clearSession(); setSession(null); };
+
+  useEffect(() => {
+    if (!session) { setAuthReady(true); return; }
+    let alive = true;
+    let timer;
+    const renew = async () => {
+      clearTimeout(timer);
+      // Another tab may have renewed already; use its login instead of renewing twice.
+      const stored = loadSession();
+      if (stored && stored.refresh_token !== session.refresh_token && secondsLeft(stored) > 60) {
+        if (alive) { setSession(stored); setAuthReady(true); }
+        return;
+      }
+      try {
+        const next = await refreshSession(session);
+        if (!alive) return;
+        if (next) { saveSession(next); setSession(next); }
+        else { clearSession(); setSession(null); }   // login no longer valid
+      } catch {
+        if (alive) timer = setTimeout(renew, 30000); // offline: try again soon
+      } finally {
+        if (alive) setAuthReady(true);
+      }
+    };
+    const left = secondsLeft(session);
+    if (left <= 60) renew();
+    else { setAuthReady(true); timer = setTimeout(renew, (left - 60) * 1000); }
+    // Phones pause timers in the background, so check again when the app comes back.
+    const onWake = () => { if (document.visibilityState === "visible" && secondsLeft(session) <= 60) renew(); };
+    document.addEventListener("visibilitychange", onWake);
+    return () => { alive = false; clearTimeout(timer); document.removeEventListener("visibilitychange", onWake); };
+  }, [session]);
+
+  // Keep tabs in step: logging in or out in one tab does the same in the others.
+  useEffect(() => {
+    const onStorage = (e) => { if (e.key === SESSION_KEY) setSession(loadSession()); };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
   const [showAuth, setShowAuth] = useState(false);
   const [isHardGate, setIsHardGate] = useState(false);
   const [authMode, setAuthMode] = useState("signup");
@@ -309,7 +355,7 @@ export default function App() {
         }
         if (data.access_token) {
           // Email confirmation disabled — logged in immediately
-          setUser({ id: data.user?.id, name: authName.split(" ")[0], email: authEmail, token: data.access_token });
+          startSession(fromTokenResponse(data, authName));
           setShowAuth(false);
           setIsHardGate(false);
           setClicks(0);
@@ -332,8 +378,7 @@ export default function App() {
           setAuthLoading(false);
           return;
         }
-        const name = data.user?.user_metadata?.name || authEmail.split("@")[0];
-        setUser({ id: data.user?.id, name: name.split(" ")[0], email: authEmail, token: data.access_token });
+        startSession(fromTokenResponse(data, authEmail.split("@")[0]));
         setShowAuth(false);
         setIsHardGate(false);
         setClicks(0);
@@ -377,7 +422,8 @@ export default function App() {
   };
 
   // ── App state ──────────────────────────────────────────────
-  const [mode, setMode] = useState(null);
+  const [mode, setModeState] = useState(() => loadMode());
+  const setMode = (m) => { saveMode(m); setModeState(m); };
   const [screen, setScreen] = useState("home");
   const [selectedTopic, setSelectedTopic] = useState(null);
   const [decodeText, setDecodeText] = useState("");
@@ -559,6 +605,14 @@ export default function App() {
   `;
 
   // ── MODE SELECTOR ──────────────────────────────────────────
+  // Renewing a saved login that has expired: show a short splash, not the guest view.
+  if (!authReady) return (
+    <div style={{ minHeight:"100vh", background:T.navy, display:"flex", alignItems:"center", justifyContent:"center", fontFamily:"'Playfair Display',serif", fontSize:32, color:T.cream }}>
+      <style>{CSS}</style>
+      <span className="pulse">FirstGen</span>
+    </div>
+  );
+
   if (!mode) return (
     <div style={{ minHeight:"100vh", background:T.navy, display:"flex", flexDirection:"column", fontFamily:"'DM Sans',sans-serif" }}>
       <style>{CSS}</style>
@@ -633,7 +687,7 @@ export default function App() {
         </div>
         <div style={{ display:"flex", gap:8, alignItems:"center" }}>
           {user ? (
-            <button onClick={() => { setUser(null); setClicks(0); }} style={{ background:accentDim, border:`1px solid ${accent}40`, borderRadius:10, color:accent, fontSize:11, fontWeight:600, padding:"6px 12px", cursor:"pointer", fontFamily:"'DM Sans',sans-serif" }} title="Tap to log out">
+            <button onClick={() => { endSession(); setClicks(0); }} style={{ background:accentDim, border:`1px solid ${accent}40`, borderRadius:10, color:accent, fontSize:11, fontWeight:600, padding:"6px 12px", cursor:"pointer", fontFamily:"'DM Sans',sans-serif" }} title="Tap to log out">
               👋 {user.name}
             </button>
           ) : (
