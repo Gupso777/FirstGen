@@ -499,6 +499,8 @@ export default function App() {
   const [decodeText, setDecodeText] = useState("");
   const [decodeResult, setDecodeResult] = useState("");
   const [decoding, setDecoding] = useState(false);
+  const [decodeError, setDecodeError] = useState(null);   // { text, upgrade }
+  const [decodeLeft, setDecodeLeft] = useState(null);     // { remaining, limit, plus }
   const [votes, setVotes] = useState({});
   const [schStep, setSchStep] = useState(0);
   const [schAnswers, setSchAnswers] = useState({});
@@ -599,14 +601,30 @@ export default function App() {
   const guide = mode==="parent" ? parentGuide : studentGuide;
 
 
+  // Decode a Letter goes through our decode-letter server function, which holds the
+  // AI key and the daily limit (free accounts get a few per day, Plus gets more).
   const handleDecode = async () => {
     if (!decodeText.trim()) return;
-    setDecoding(true); setDecodeResult("");
+    setDecodeError(null); setDecodeResult("");
+    if (!user) {
+      setDecodeError({ text:"Create a free account to decode letters. It only takes a minute." });
+      setAuthMode("signup"); setIsHardGate(false); setShowAuth(true);
+      return;
+    }
+    setDecoding(true);
     try {
-      const res = await fetch("https://api.anthropic.com/v1/messages", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({ model:"claude-sonnet-4-20250514", max_tokens:1000, messages:[{ role:"user", content:`You help a first-generation college ${mode==="parent"?"student's parent":"student"} understand confusing college documents. Explain in plain English using bullet points. Flag anything important with ⚠️. Be warm and direct.\n\n"${decodeText}"` }] }) });
-      const data = await res.json();
-      setDecodeResult(data.content?.[0]?.text || "Couldn't decode that. Try again.");
-    } catch { setDecodeResult("Something went wrong. Please try again."); }
+      const res = await fetch(`${SUPABASE_URL}/functions/v1/decode-letter`, {
+        method:"POST",
+        headers:{ "Content-Type":"application/json", apikey:SUPABASE_KEY, Authorization:`Bearer ${user.token}` },
+        body:JSON.stringify({ text:decodeText, who:mode }),
+      });
+      let data = {};
+      try { data = await res.json(); } catch { /* handled below */ }
+      if (typeof data.remaining === "number") setDecodeLeft({ remaining:data.remaining, limit:data.limit, plus:data.plus });
+      if (res.ok && data.result) setDecodeResult(data.result);
+      else if (res.status === 401) { setDecodeError({ text:"Please log in again to decode letters." }); setAuthMode("login"); setIsHardGate(false); setShowAuth(true); }
+      else setDecodeError({ text:data.error || "Something went wrong. Please try again.", upgrade: res.status === 429 && data.plus === false });
+    } catch { setDecodeError({ text:"Couldn't connect. Check your internet and try again." }); }
     setDecoding(false);
   };
 
@@ -962,11 +980,25 @@ export default function App() {
           <div className="slide">
             <div style={{ fontFamily:"'Playfair Display',serif", fontSize:26, marginBottom:4 }}>Decode a Letter</div>
             <div style={{ color:T.creamDim, fontSize:13, marginBottom:20 }}>Paste any financial aid letter, tuition bill, or confusing school email</div>
-            <textarea rows={6} placeholder="Paste the confusing text here..." value={decodeText} onChange={e => setDecodeText(e.target.value)} style={{ marginBottom:12 }} />
+            <textarea rows={6} maxLength={8000} aria-label="Letter to decode" placeholder="Paste the confusing text here..." value={decodeText} onChange={e => setDecodeText(e.target.value)} style={{ marginBottom:8 }} />
+            <div style={{ display:"flex", justifyContent:"space-between", gap:12, color:T.creamFaint, fontSize:11, lineHeight:1.5, marginBottom:12 }}>
+              <span>🔒 Leave out your Social Security number and bank details.</span>
+              <span style={{ whiteSpace:"nowrap" }}>{decodeLeft ? `${decodeLeft.remaining} of ${decodeLeft.limit} left today` : user ? "" : "Free with an account"}</span>
+            </div>
             <button style={{ background:accent, color:"#fff", border:"none", borderRadius:14, padding:"15px 24px", fontSize:15, fontWeight:600, cursor:"pointer", width:"100%", fontFamily:"'DM Sans',sans-serif", opacity:decoding||!decodeText.trim()?0.4:1 }} onClick={handleDecode} disabled={decoding||!decodeText.trim()}>
               {decoding ? "Decoding..." : "Explain This to Me"}
             </button>
             {decoding && <div style={{ textAlign:"center", padding:32, color:T.creamDim }}><div className="pulse" style={{ fontSize:32, marginBottom:8 }}>🧠</div><div style={{ fontSize:13 }}>Breaking it down...</div></div>}
+            {decodeError && (
+              <div role="alert" style={{ marginTop:16, background:T.navyMid, border:`1px solid ${T.coral}55`, borderRadius:14, padding:16, fontSize:13, lineHeight:1.6, color:T.cream }}>
+                {decodeError.text}
+                {decodeError.upgrade && (
+                  <button onClick={() => setShowPlus(true)} style={{ display:"block", marginTop:12, background:T.coral, color:"#fff", border:"none", borderRadius:10, padding:"10px 16px", fontSize:13, fontWeight:600, cursor:"pointer", fontFamily:"'DM Sans',sans-serif" }}>
+                    ⭐ Get more with Plus
+                  </button>
+                )}
+              </div>
+            )}
             {decodeResult && (
               <div style={{ marginTop:20, background:T.navyMid, border:`1px solid ${accent}35`, borderRadius:16, padding:20 }}>
                 <div style={{ fontSize:10, fontWeight:600, letterSpacing:"0.1em", textTransform:"uppercase", padding:"3px 9px", borderRadius:20, background:accentDim, color:accent, display:"inline-block", marginBottom:14 }}>Plain English</div>
