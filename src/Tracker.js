@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { db, AuthExpiredError } from "./supabase";
 import { buildICS, downloadICS } from "./calendar";
+import CanvasCard from "./Canvas";
 
 // Classes & homework tracker.
 // Data lives in the Supabase `classes` and `assignments` tables
@@ -236,6 +237,8 @@ export default function Tracker({ user, accent = C.coral, onRequireAuth, onLogin
           <SmallButton color={C.coral} onClick={() => setError("")} aria-label="Dismiss">✕</SmallButton>
         </Banner>
       )}
+
+      <CanvasCard token={token} accent={accent} onSynced={load} onError={handleError} Sheet={Sheet} />
 
       {/* Tabs (phones only; laptops show both panels side by side) */}
       {!wide && <div role="tablist" style={{ display: "flex", background: C.navyLight, borderRadius: 12, padding: 4, marginBottom: 18 }}>
