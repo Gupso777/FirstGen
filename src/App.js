@@ -1032,8 +1032,18 @@ export default function App() {
       {/* Bottom Nav */}
       <nav className="fg-nav" aria-label="Main" style={{ position:"fixed", bottom:0, left:"50%", transform:"translateX(-50%)", width:"100%", maxWidth:430, background:T.navy, borderTop:`1px solid ${T.navyBorder}`, display:"flex", justifyContent:"space-around", padding:"10px 0 18px" }}>
         <div className="fg-nav-logo">
-          <div style={{ fontFamily:"'Playfair Display',serif", fontSize:26, color:T.cream }}>FirstGen</div>
-          <div style={{ fontSize:10, color:T.creamDim, letterSpacing:"0.12em", textTransform:"uppercase", marginTop:2 }}>{mode==="parent" ? "Parent Guide" : "Student Guide"}</div>
+          <div style={{ display:"flex", alignItems:"center", gap:12 }}>
+            {/* Same "F." mark as the app icon (public/icon-192.png) */}
+            <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true" style={{ flexShrink:0 }}>
+              <rect x="0.5" y="0.5" width="43" height="43" rx="10" fill={T.navy} stroke={T.navyBorder} />
+              <text x="19" y="31" textAnchor="middle" fontFamily="'Playfair Display',serif" fontSize="27" fontWeight="700" fill={T.cream}>F</text>
+              <circle cx="31.5" cy="29" r="3.6" fill={T.coral} />
+            </svg>
+            <div>
+              <div style={{ fontFamily:"'Playfair Display',serif", fontSize:26, color:T.cream, lineHeight:1.1 }}>FirstGen</div>
+              <div style={{ fontSize:10, color:T.creamDim, letterSpacing:"0.12em", textTransform:"uppercase", marginTop:3 }}>{mode==="parent" ? "Parent Guide" : "Student Guide"}</div>
+            </div>
+          </div>
         </div>
         {navItems.map(n => (
           <button key={n.s} className={`nav-item${screen===n.s ? " active" : ""}`} aria-current={screen===n.s ? "page" : undefined} onClick={gate(() => { setScreen(n.s); setSelectedTopic(null); })}>
