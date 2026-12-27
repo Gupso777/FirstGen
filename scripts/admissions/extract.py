@@ -34,6 +34,8 @@ for url in sys.argv[1:]:
     out, seen = [], set()
     for i in sorted(keep):
         l = lines[i][:240]
-        if l not in seen:
+        # Only skip repeated long lines (menus, banners). Short repeats are often
+        # table cells such as a date shared by two plans, so keep those.
+        if len(l) < 40 or l not in seen:
             seen.add(l); out.append(l)
     print("\n".join(out[:90]) if out else "!! no deadline/fee lines found")
