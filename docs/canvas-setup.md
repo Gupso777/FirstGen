@@ -27,7 +27,7 @@ How it works:
    supabase functions deploy canvas
    ```
 
-   Or in the dashboard: Edge Functions → Deploy a new function → name it `canvas`, and paste `supabase/functions/canvas/index.ts` together with `supabase/functions/_shared/http.ts`.
+   Or in the dashboard: Edge Functions → Deploy a new function → Via Editor → name it `canvas`, paste all of `supabase/functions/canvas/index.ts` (it is self-contained), and deploy.
 4. **Try it** with your own Canvas account: open Classes & homework, tap **Connect Canvas**, and follow the steps.
 
 Until steps 1–3 are done, the Connect Canvas card simply doesn't show, so the app works as before.

@@ -12,11 +12,32 @@
 // POST body: { action: "status" | "connect" | "sync" | "disconnect", ... }
 //   connect:    { canvasUrl, token }   checks the token, saves it, then syncs
 //   disconnect: { removeData?: boolean } deletes the saved token (and imported rows if asked)
-import { getUser, json, preflight } from "../_shared/http.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const KEY_B64 = Deno.env.get("CANVAS_TOKEN_KEY") ?? "";
+// (CORS and login helpers are copied in from _shared/http.ts so this file can be
+// pasted into the Supabase dashboard editor on its own.)
+const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+}
+function preflight(req: Request) {
+  return req.method === "OPTIONS" ? new Response("ok", { headers: cors }) : null;
+}
+async function getUser(req: Request): Promise<{ id: string } | null> {
+  const auth = req.headers.get("Authorization");
+  if (!auth?.startsWith("Bearer ")) return null;
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { Authorization: auth, apikey: ANON_KEY } });
+  if (!res.ok) return null;
+  const u = await res.json();
+  return u?.id ? { id: u.id } : null;
+}
 
 const COLORS = ["#E8593A", "#4A9B7F", "#D4A853", "#5B8DEF", "#9B6BDF", "#E0679A", "#3BB3C3"];
 const MAX_COURSES = 30;
